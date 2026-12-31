@@ -28,7 +28,7 @@ export function DataTable<T extends { id: string }>({
   const [sortKey, setSortKey] = useState(columns[0]?.key ?? "");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(0);
-  const [density, setDensity] = useState<"compact" | "comfortable">("comfortable");
+  const [density, setDensity] = useState<"compact" | "comfortable">("compact");
   const [hidden, setHidden] = useState<string[]>([]);
   const pageSize = density === "compact" ? 20 : 12;
   const visible = columns.filter((column) => !hidden.includes(column.key));

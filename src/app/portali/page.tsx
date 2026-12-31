@@ -40,18 +40,18 @@ async function PortalHome() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Mirë se erdhe</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Mirë se erdhe</h1>
         <p className="text-sm text-[#5d6b64]">{user.fullName}</p>
       </div>
 
       {featured && (
         <Link href={`/portali/kafshet/${featured.id}`} className="block overflow-hidden rounded-[28px] bg-white shadow-sm">
-          <div className="flex h-48 items-center justify-center bg-[#e7f6f4]">
+          <div className="flex h-36 items-center justify-center bg-[#e7f6f4]">
             {featured.photoPath ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/patients/${featured.id}/photo`} alt={featured.name} className="h-full w-full object-cover" />
             ) : (
-              <PetPortrait name={featured.name} species={featured.species} hue={featured.portraitHue} size={120} />
+              <PetPortrait name={featured.name} species={featured.species} hue={featured.portraitHue} size={96} />
             )}
           </div>
           <div className="px-4 py-3">

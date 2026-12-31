@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatMoney } from "@/lib/format";
+import { AnimatedValue } from "@/components/animated-value";
 import { BarListChart, CompareChart } from "@/components/dashboard-charts";
 
 type DashboardPayload = {
@@ -42,40 +43,40 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
   }, [branchId, days]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">Përditësuar nga databaza · {new Date(data.generatedAt).toLocaleTimeString("sq-AL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Tirane" })}</p>
-        <div className="flex gap-1">
+        <div className="flex gap-1 rounded-full border bg-card p-1">
           {[7, 30, 90].map((value) => (
-            <button key={value} type="button" onClick={() => setDays(value)} className={`rounded-lg px-3 py-1.5 text-sm ${days === value ? "bg-primary text-primary-foreground" : "border"}`}>
+            <button key={value} type="button" onClick={() => setDays(value)} className={`rounded-full px-3 py-1 text-sm transition ${days === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               {value} ditë
             </button>
           ))}
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="reveal-stagger grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {data.kpis.map((kpi) => {
           const body = (
             <>
-              <p className="text-sm text-muted-foreground">{kpi.label}</p>
-              <p className="kpi-value mt-2 text-2xl font-semibold tracking-tight">{kpi.money ? formatMoney(kpi.value) : kpi.value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{kpi.hint}</p>
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{kpi.label}</p>
+              <p className="kpi-value mt-1 text-[1.7rem] leading-none font-semibold tracking-tight"><AnimatedValue value={kpi.value} money={kpi.money} /></p>
+              <p className="mt-1.5 text-xs text-muted-foreground">{kpi.hint}</p>
               {typeof kpi.previous === "number" && (
                 <p className="mt-1 text-xs text-muted-foreground">Periudha e mëparshme: {kpi.money ? formatMoney(kpi.previous) : kpi.previous}</p>
               )}
             </>
           );
           return kpi.href ? (
-            <Link key={kpi.key} href={kpi.href} className="surface-card block p-4 transition-transform hover:-translate-y-0.5">{body}</Link>
+            <Link key={kpi.key} href={kpi.href} className="surface-card block p-3">{body}</Link>
           ) : (
-            <div key={kpi.key} className="surface-card p-4">{body}</div>
+            <div key={kpi.key} className="surface-card p-3">{body}</div>
           );
         })}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="surface-card p-4">
+        <section className="surface-card p-3">
           <h2 className="section-title">Axhenda e sotme</h2>
-          <div className="mt-3 space-y-2">
+          <div className="mt-2 space-y-1">
             {data.agenda.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka takime për sot.</p>}
             {data.agenda.map((item) => (
               <Link key={item.id} href={item.href} className="flex items-start justify-between gap-3 rounded-lg px-1 py-1.5 hover:bg-muted">
@@ -88,9 +89,9 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
             ))}
           </div>
         </section>
-        <section className="surface-card p-4">
+        <section className="surface-card p-3">
           <h2 className="section-title">Aktiviteti i fundit</h2>
-          <div className="mt-3 space-y-2">
+          <div className="mt-2 space-y-1.5">
             {data.activity.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka veprime të regjistruara në këtë periudhë.</p>}
             {data.activity.map((item) => (
               <div key={item.id} className="border-l-2 border-primary/30 pl-3">
@@ -102,9 +103,9 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
         </section>
       </div>
       {data.drafts.length > 0 && (
-        <section className="surface-card p-4">
+        <section className="surface-card p-3">
           <h2 className="section-title">Vizitat në përgatitje</h2>
-          <div className="mt-3 grid gap-2 md:grid-cols-2">
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
             {data.drafts.map((item) => (
               <Link key={item.id} href={item.href} className="rounded-lg border px-3 py-2">
                 <p className="text-sm font-medium">{item.title}</p>
@@ -123,7 +124,7 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
         {data.visibleCharts.includes("branches") && <ChartCard title="Performanca sipas degëve" rows={data.charts.branches} />}
       </div>
       {data.visibleCharts.includes("comparison") && (
-        <section className="surface-card p-4">
+        <section className="surface-card p-3">
           <h2 className="section-title">Krahasimi me periudhën e mëparshme</h2>
           <CompareChart data={data.charts.comparison} />
         </section>
@@ -134,9 +135,9 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
 
 function ChartCard({ title, rows, money }: { title: string; rows: { label: string; value: number }[]; money?: boolean }) {
   return (
-    <section className="surface-card p-4">
+    <section className="surface-card p-3">
       <h2 className="section-title">{title}</h2>
-      <div className="mt-3">
+      <div className="mt-2">
         {rows.length === 0 ? <p className="text-sm text-muted-foreground">Nuk ka të dhëna për këtë periudhë.</p> : <BarListChart data={rows} money={money} />}
       </div>
     </section>

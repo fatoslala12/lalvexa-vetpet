@@ -7,9 +7,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   if (reduce) return <>{children}</>;
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
+      initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
     >
       {children}
     </motion.div>

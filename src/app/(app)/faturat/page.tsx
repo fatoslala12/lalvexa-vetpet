@@ -89,8 +89,8 @@ async function FinanceBody({ searchParams }: { searchParams: Promise<{ tab?: str
           ["Detyrimet", formatMoney(unpaid)],
           ["Arka", openCash ? "E hapur" : "E mbyllur"],
         ].map(([label, value]) => (
-          <div key={label} className="surface-card p-4">
-            <p className="text-sm text-muted-foreground">{label}</p>
+          <div key={label} className="surface-card p-3">
+            <p className="text-xs text-muted-foreground">{label}</p>
             <p className="kpi-value mt-1 text-2xl font-semibold">{value}</p>
           </div>
         ))}
@@ -98,24 +98,27 @@ async function FinanceBody({ searchParams }: { searchParams: Promise<{ tab?: str
       <WorkspaceTabs base="/faturat" current={tab} tabs={tabs} />
 
       {tab === "permbledhje" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <section className="surface-card p-4">
-            <h2 className="section-title">Detyrimet e hapura</h2>
-            <div className="mt-3 space-y-1 text-sm">
-              {receivables.length === 0 && <p className="text-muted-foreground">Nuk ka detyrime të hapura.</p>}
-              {receivables.slice(0, 8).map((invoice) => (
-                <p key={invoice.id}>{invoice.number} · {invoice.client.fullName} · mbetur {formatMoney(invoiceBalance(invoice).remaining)}</p>
-              ))}
-            </div>
-          </section>
-          <section className="surface-card p-4">
-            <h2 className="section-title">Pagesat e fundit</h2>
-            <div className="mt-3 space-y-1 text-sm">
-              {payments.slice(0, 8).map((payment) => (
-                <p key={payment.id}>{payment.number} · {payment.invoice.number} · {formatMoney(Number(payment.amount))}</p>
-              ))}
-            </div>
-          </section>
+        <div className="space-y-3">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <section className="surface-card p-3">
+              <h2 className="section-title">Detyrimet e hapura</h2>
+              <div className="mt-2 space-y-1 text-sm">
+                {receivables.length === 0 && <p className="text-muted-foreground">Nuk ka detyrime të hapura.</p>}
+                {receivables.slice(0, 8).map((invoice) => (
+                  <p key={invoice.id}>{invoice.number} · {invoice.client.fullName} · mbetur {formatMoney(invoiceBalance(invoice).remaining)}</p>
+                ))}
+              </div>
+            </section>
+            <section className="surface-card p-3">
+              <h2 className="section-title">Pagesat e fundit</h2>
+              <div className="mt-2 space-y-1 text-sm">
+                {payments.slice(0, 8).map((payment) => (
+                  <p key={payment.id}>{payment.number} · {payment.invoice.number} · {formatMoney(Number(payment.amount))}</p>
+                ))}
+              </div>
+            </section>
+          </div>
+          <InvoiceTable rows={rows} />
         </div>
       )}
 

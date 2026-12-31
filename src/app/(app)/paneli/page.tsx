@@ -10,11 +10,13 @@ async function DashboardBody({ searchParams }: { searchParams: Promise<{ branchI
   const days = params.days === "7" || params.days === "90" ? Number(params.days) : 30;
   const data = await getSmartDashboard(user.clinicId, user.role, { userId: user.id, branchId: params.branchId, days });
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sm text-muted-foreground">{user.clinicName} · {user.clinicCity}</p>
-        <h1 className="page-title mt-1">Paneli</h1>
-        <p className="text-sm text-muted-foreground">Treguesit llogariten nga të dhënat e klinikës.</p>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-xs text-muted-foreground">{user.clinicName} · {user.clinicCity}</p>
+          <h1 className="page-title">Paneli</h1>
+        </div>
+        <p className="text-xs text-muted-foreground">Treguesit llogariten nga të dhënat e klinikës.</p>
       </div>
       <SmartDashboard initial={data} branchId={params.branchId} />
     </div>

@@ -16,8 +16,8 @@ const links = [
 export function PortalShell({ clinicName, children }: { clinicName: string; children: React.ReactNode }) {
   const pathname = usePathname();
   return (
-    <div className="portal-app min-h-screen bg-[#f4f7f6] text-[#172334]">
-      <header className="mx-auto flex max-w-lg items-center justify-between px-4 pt-5 pb-2">
+    <div className="portal-app min-h-screen text-[#172334]">
+      <header className="mx-auto flex max-w-lg items-center justify-between px-4 pt-3 pb-1">
         <div>
           <p className="text-xs font-medium tracking-[0.16em] text-[#0d766e] uppercase">LalVexa VetPet</p>
           <p className="text-sm text-[#526274]">{clinicName}</p>

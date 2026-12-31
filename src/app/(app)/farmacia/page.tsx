@@ -134,8 +134,8 @@ async function PharmacyBody({ searchParams }: { searchParams: Promise<{ tab?: st
           ["Skadenca", String(expiring.length)],
           ["Vlera e magazinës", formatMoney(stockValue)],
         ].map(([label, value]) => (
-          <div key={label} className="surface-card p-4">
-            <p className="text-sm text-muted-foreground">{label}</p>
+          <div key={label} className="surface-card p-3">
+            <p className="text-xs text-muted-foreground">{label}</p>
             <p className="kpi-value mt-1 text-2xl font-semibold">{value}</p>
           </div>
         ))}
@@ -144,28 +144,31 @@ async function PharmacyBody({ searchParams }: { searchParams: Promise<{ tab?: st
       <WorkspaceTabs base="/farmacia" current={tab} tabs={tabs} />
 
       {tab === "permbledhje" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <section className="surface-card p-4">
-            <h2 className="section-title">Stok minimal</h2>
-            <div className="mt-3 space-y-1 text-sm">
-              {low.length === 0 && <p className="text-muted-foreground">Asnjë produkt nën stokun minimal.</p>}
-              {low.map((item) => <p key={item.id}><Link className="text-primary" href={`/farmacia/${item.id}`}>{item.name}</Link> · {item.quantity.toString()} / {item.minStock.toString()} {item.unit}</p>)}
-            </div>
-          </section>
-          <section className="surface-card p-4">
-            <h2 className="section-title">Skadencat</h2>
-            <div className="mt-2 flex gap-2 text-sm">
-              {[30, 60, 90].map((value) => (
-                <Link key={value} href={`/farmacia?tab=lotet&dite=${value}`} className="rounded-lg border px-2 py-1">{value} ditë</Link>
-              ))}
-            </div>
-            <div className="mt-3 space-y-1 text-sm">
-              {expiring.length === 0 && <p className="text-muted-foreground">Nuk ka lote në këtë afat.</p>}
-              {expiring.slice(0, 8).map(({ item, lot }) => (
-                <p key={lot.id}>{item.name} · {lot.lotNumber} · {lot.expiresAt ? formatDate(lot.expiresAt) : ""} · {expiryBucket(lot.expiresAt) ?? "Skaduar"}</p>
-              ))}
-            </div>
-          </section>
+        <div className="space-y-3">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <section className="surface-card p-3">
+              <h2 className="section-title">Stok minimal</h2>
+              <div className="mt-2 space-y-1 text-sm">
+                {low.length === 0 && <p className="text-muted-foreground">Asnjë produkt nën stokun minimal.</p>}
+                {low.map((item) => <p key={item.id}><Link className="text-primary" href={`/farmacia/${item.id}`}>{item.name}</Link> · {item.quantity.toString()} / {item.minStock.toString()} {item.unit}</p>)}
+              </div>
+            </section>
+            <section className="surface-card p-3">
+              <h2 className="section-title">Skadencat</h2>
+              <div className="mt-2 flex gap-2 text-sm">
+                {[30, 60, 90].map((value) => (
+                  <Link key={value} href={`/farmacia?tab=lotet&dite=${value}`} className="rounded-lg border px-2 py-1">{value} ditë</Link>
+                ))}
+              </div>
+              <div className="mt-2 space-y-1 text-sm">
+                {expiring.length === 0 && <p className="text-muted-foreground">Nuk ka lote në këtë afat.</p>}
+                {expiring.slice(0, 8).map(({ item, lot }) => (
+                  <p key={lot.id}>{item.name} · {lot.lotNumber} · {lot.expiresAt ? formatDate(lot.expiresAt) : ""} · {expiryBucket(lot.expiresAt) ?? "Skaduar"}</p>
+                ))}
+              </div>
+            </section>
+          </div>
+          <PharmacyTable rows={rows} />
         </div>
       )}
 

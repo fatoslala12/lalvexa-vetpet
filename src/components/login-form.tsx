@@ -61,7 +61,7 @@ export function LoginForm() {
       initial={reduce ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 220, damping: 24 }}
-      className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-sm md:p-8"
+      className="login-panel w-full max-w-md rounded-[28px] border border-white/70 p-5 md:p-6"
     >
       <div className="mb-6">
         <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">LalVexa VetPet</p>
@@ -109,7 +109,7 @@ export function LoginForm() {
         </Button>
         <Link href="/harruat-fjalekalimin" className="block text-center text-sm text-primary">Harrova fjalëkalimin</Link>
       </div>
-      <div className="mt-6 rounded-2xl bg-muted/70 p-3">
+      <div className="mt-4 rounded-2xl bg-muted/70 p-3">
         <p className="text-xs font-medium">Llogaritë e demonstrimit</p>
         <div className="mt-2 space-y-1">
           {demoAccounts.map((account) => (

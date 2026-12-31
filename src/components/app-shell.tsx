@@ -267,9 +267,11 @@ export function AppShell({
   }
 
   const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className={cn("flex items-center px-4 py-4", collapsed && "justify-center px-2")}>
-        <BrandMark collapsed={collapsed} />
+    <div className="app-sidebar flex h-full flex-col">
+      <div className={cn("flex items-center px-3 py-3", collapsed && "justify-center px-2")}>
+        <div className={cn("rounded-xl bg-white px-2 py-1 shadow-sm", collapsed && "px-1")}>
+          <BrandMark collapsed={collapsed} />
+        </div>
       </div>
       {!collapsed && (
         <div className="space-y-2 px-3 pb-3">
@@ -312,7 +314,7 @@ export function AppShell({
                       href={item.href}
                       onClick={() => { setMobileOpen(false); setMoreOpen(false); }}
                       className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                        "flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition-all duration-200",
                         active ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         collapsed && "justify-center px-2",
                       )}
@@ -361,19 +363,19 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 lg:block", collapsed ? "w-[76px]" : "w-[272px]")}>
+      <aside className={cn("app-sidebar sticky top-0 hidden h-screen shrink-0 border-r transition-[width] duration-300 lg:block", collapsed ? "w-[72px]" : "w-[248px]")}>
         {sidebar}
       </aside>
 
       <Sheet open={mobileOpen || moreOpen} onOpenChange={(open) => { setMobileOpen(open); setMoreOpen(open); }}>
-        <SheetContent side="left" className="w-80 p-0">
+        <SheetContent side="left" className="app-sidebar w-80 border-0 p-0">
           <SheetHeader className="sr-only"><SheetTitle>Menuja</SheetTitle></SheetHeader>
           {sidebar}
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6">
+        <header className="app-header sticky top-0 z-30 border-b px-3 py-2 backdrop-blur-xl md:px-4">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Hap menunë">
               <Menu />
@@ -382,7 +384,7 @@ export function AppShell({
               <p className="truncate text-xs text-muted-foreground">{user.clinicName}{branchId ? ` · ${branches.find((branch) => branch.id === branchId)?.name ?? ""}` : ""}</p>
               <p className="truncate text-sm font-medium">{current?.label ?? "LalVexa VetPet"}</p>
             </div>
-            <button type="button" onClick={() => setCommandOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground">
+            <button type="button" onClick={() => setCommandOpen(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-card/90 px-3 text-sm text-muted-foreground shadow-sm transition hover:border-primary/40">
               <Search className="size-4" />
               <span className="truncate">Kërko kafshë, pronar, mikroçip ose faturë…</span>
               <span className="ml-auto hidden items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] md:inline-flex"><Command className="size-3" /> K</span>
@@ -446,7 +448,7 @@ export function AppShell({
           {!online && <p className="mt-2 flex items-center gap-2 text-sm text-warning"><WifiOff className="size-4" /> Nuk ka lidhje. Ndryshimet nuk ruhen derisa të kthehet interneti.</p>}
           {sessionSoon && <p className="mt-2 text-sm text-warning">Sesioni skadon së shpejti. Ruaj punën dhe hyr përsëri nëse të kërkohet.</p>}
         </header>
-        <main className="flex-1 px-4 py-6 pb-24 md:px-6 lg:pb-6">{children}</main>
+        <main className="app-main flex-1 px-3 py-3 pb-24 md:px-4 lg:pb-4">{children}</main>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] lg:hidden">
