@@ -17,6 +17,7 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Vizitë mjekësore me dokumentim SOAP, draft me ruajtje automatike, finalizim dhe shtesa të dokumentuara
 - Vaccine Center, skema të miratuara nga veterineri, receta me PDF dhe kujdes parandalues
 - Kirurgji, tabelë hospitalizimi, laborator me barkod e PDF, radiografi dhe ekografi
+- Farmaci dhe magazinë me lote, FEFO, furnizime, inventarizim dhe Pet Shop opsional
 - Kalendar ditor, javor, mujor, listë dhe sipas veterinerit, kabinetit e degës
 - Sallë pritjeje për recepsionin dhe monitor publik pa të dhëna të pronarit
 - Pronarë me kontakt alternativ, preferenca komunikimi, pëlqime dhe dokumente
@@ -47,6 +48,7 @@ Llogaritë e demonstrimit:
 - `arben.kola@luna.vet` — Mjek Veterinar
 - `tea.dervishi@luna.vet` — Recepsionist
 - `finance.luna@luna.vet` — Financë
+- `farmaci.luna@luna.vet` — Farmacist
 - `ana.leka@luna.vet` — Pronar Kafshe
 - `bledar.shala@drin.vet` — Mjek në Klinikën Drin
 

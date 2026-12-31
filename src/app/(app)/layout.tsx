@@ -19,6 +19,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
     userCan(user, "lab", "VIEW") ? "/laboratori" : null,
     userCan(user, "clinical_records", "VIEW") ? "/imazheria" : null,
     userCan(user, "pharmacy", "VIEW") ? "/farmacia" : null,
+    userCan(user, "pharmacy", "VIEW") ? "/petshop" : null,
     userCan(user, "invoices", "VIEW") ? "/faturat" : null,
     userCan(user, "reports", "VIEW") ? "/raportet" : null,
     userCan(user, "audit", "VIEW") ? "/auditi" : null,

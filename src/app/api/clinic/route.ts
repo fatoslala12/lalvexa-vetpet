@@ -16,6 +16,7 @@ const schema = z.object({
   notifyEmail: z.boolean(),
   notifySms: z.boolean(),
   notifyAppointments: z.boolean(),
+  petShopEnabled: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -67,6 +68,7 @@ export async function PATCH(request: Request) {
       notifyEmail: parsed.data.notifyEmail,
       notifySms: parsed.data.notifySms,
       notifyAppointments: parsed.data.notifyAppointments,
+      petShopEnabled: parsed.data.petShopEnabled,
     },
   });
   await writeAudit({

@@ -336,35 +336,3 @@ export function ProtocolForm() {
   );
 }
 
-export function InventoryForm() {
-  const router = useRouter();
-  return (
-    <form
-      className="grid gap-2 md:grid-cols-4"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const formEl = event.currentTarget;
-        const form = new FormData(formEl);
-        const result = await send("/api/inventory", {
-          name: form.get("name"),
-          unit: form.get("unit"),
-          quantity: Number(form.get("quantity")),
-          priceAll: Number(form.get("priceAll")),
-        });
-        if (!result.ok) {
-          toast.error(result.data.error ?? "Produkti nuk u ruajt.");
-          return;
-        }
-        toast.success("Produkti u shtua në magazinë.");
-        formEl.reset();
-        router.refresh();
-      }}
-    >
-      <Input name="name" required placeholder="Produkti" />
-      <Input name="unit" defaultValue="copë" />
-      <Input name="quantity" type="number" required placeholder="Sasia" />
-      <Input name="priceAll" type="number" required placeholder="Çmimi ALL" />
-      <Button type="submit" className="md:col-span-4">Shto në magazinë</Button>
-    </form>
-  );
-}

@@ -361,6 +361,92 @@ if (clinicalPatientId) {
   }
 }
 
+async function page(path, cookie) {
+  const response = await fetch(`${base}${path}`, { headers: { cookie } });
+  return { status: response.status, text: await response.text() };
+}
+
+const pharmacist = await login("farmaci.luna@luna.vet");
+const ownerStock = await post("/api/inventory", owner, { name: "Provë", sku: "X-1", category: "OTHER", quantity: 1, purchasePrice: 1, priceAll: 2 });
+check("Pronari nuk krijon produkt magazine", ownerStock.status === 403, String(ownerStock.status));
+const receptionMove = await post("/api/inventory/movements", reception, { itemId: "x", kind: "OUT", quantity: 1, reason: "Provë recepsioni" });
+check("Recepsioni nuk lëviz magazinën", receptionMove.status === 403, String(receptionMove.status));
+const barcode = await get("/api/inventory?barcode=2001001001001", pharmacist);
+check("Farmacisti lexon produktin me barkod", barcode.status === 200 && barcode.data.item?.sku === "MED-ANT-01", JSON.stringify(barcode.data).slice(0, 140));
+const drinBarcode = await get("/api/inventory?barcode=2001001001001", drin);
+check("Drin nuk lexon barkodin e Lunës", drinBarcode.status === 403 || drinBarcode.status === 404, String(drinBarcode.status));
+const pharmacyPage = await page("/farmacia", pharmacist);
+check("Farmacia sinjalizon stokun minimal dhe skadencat", pharmacyPage.status === 200 && pharmacyPage.text.includes("Fashë sterile") && pharmacyPage.text.includes("Skaduar") && pharmacyPage.text.includes("30 ditë"), String(pharmacyPage.status));
+
+const vaccineScan = await get("/api/inventory?barcode=2001001001004", pharmacist);
+const expiredOut = await post("/api/inventory/movements", pharmacist, {
+  itemId: vaccineScan.data.item?.id,
+  kind: "OUT",
+  quantity: 6,
+  reason: "Provë loti të skaduar",
+});
+check("Loti i skaduar bllokohet kur sasia e vlefshme nuk mjafton", expiredOut.status === 409, String(expiredOut.status));
+
+const foodScan = await get("/api/inventory?barcode=2001001001003", pharmacist);
+const foodBefore = Number(foodScan.data.item?.quantity);
+const sale = await post("/api/pos", pharmacist, { lines: [{ itemId: foodScan.data.item?.id, quantity: 1 }] });
+const foodAfter = await get("/api/inventory?barcode=2001001001003", pharmacist);
+check("POS e Pet Shop krijon faturë dhe zbret stokun", sale.status === 200 && sale.data.invoice?.number && Number(foodAfter.data.item?.quantity) === foodBefore - 1, JSON.stringify({ sale: sale.data, qty: foodAfter.data.item?.quantity }).slice(0, 160));
+const drinPos = await post("/api/pos", drin, { lines: [{ itemId: foodScan.data.item?.id, quantity: 1 }] });
+check("Klinika pa Pet Shop nuk shet në POS", drinPos.status === 403, String(drinPos.status));
+
+const clinicInfo = await get("/api/clinic", luna);
+const branches = clinicInfo.data.clinic?.branches ?? [];
+const bandage = await get("/api/inventory?barcode=2001001001002", pharmacist);
+const bandageLot = bandage.data.item?.lots?.[0];
+const otherBranch = branches.find((branch) => branch.id !== bandageLot?.branchId);
+if (bandageLot && otherBranch) {
+  const transfer = await post("/api/inventory/transfers", pharmacist, {
+    itemId: bandage.data.item.id,
+    lotId: bandageLot.id,
+    fromBranchId: bandageLot.branchId,
+    toBranchId: otherBranch.id,
+    quantity: 1,
+    reason: "Transferim prove ndërmjet degëve",
+  });
+  check("Transferimi ndërmjet degëve kalon", transfer.status === 200, JSON.stringify(transfer.data).slice(0, 120));
+  const adjusted = await post("/api/inventory/adjust", pharmacist, {
+    lotId: bandageLot.id,
+    countedQty: 4,
+    reason: "Korrigjim i dokumentuar prove",
+  });
+  check("Korrigjimi i dokumentuar ruhet", adjusted.status === 200, JSON.stringify(adjusted.data).slice(0, 120));
+}
+
+const supplierId = barcode.data.item?.supplierId;
+if (supplierId && barcode.data.item?.id) {
+  const order = await post("/api/purchases", pharmacist, {
+    supplierId,
+    lines: [{ itemId: barcode.data.item.id, quantity: 2, unitCost: 1100, lotNumber: "ANT-FURN", expiresAt: "2027-06-01" }],
+  });
+  const received = order.data.order?.id ? await post(`/api/purchases/${order.data.order.id}/receive`, pharmacist, {}) : { status: 0, data: {} };
+  check("Porosia e furnizimit merret në magazinë", order.status === 200 && received.status === 200, JSON.stringify({ order: order.status, received: received.status }));
+}
+
+const count = await post("/api/counts", pharmacist, { note: "Inventarizim fizik prove" });
+const countLines = count.data.count?.lines ?? [];
+const posted = count.data.count?.id && countLines.length > 0
+  ? await post(`/api/counts/${count.data.count.id}`, pharmacist, {
+      lines: countLines.map((line) => ({ id: line.id, countedQty: Number(line.countedQty) })),
+    })
+  : { status: 0, data: {} };
+check("Inventarizimi fizik postohet", count.status === 200 && posted.status === 200, JSON.stringify({ count: count.status, posted: posted.status, lines: countLines.length }));
+
+if (clinicalPatientId && barcode.data.item?.id) {
+  const draft = await post("/api/visits", vet, { patientId: clinicalPatientId, visitType: "Konsultë", complaint: "Provë magazine vizite" });
+  if (draft.data.visit?.id) {
+    const charge = await post(`/api/visits/${draft.data.visit.id}/charges`, vet, { kind: "PRODUCT", inventoryItemId: barcode.data.item.id, quantity: 1 });
+    check("Produkti i vizitës zbret lotin me FEFO", charge.status === 200 && String(charge.data.charge?.lotSummary ?? "").includes("ANT-2401"), JSON.stringify(charge.data).slice(0, 160));
+    const billed = await post(`/api/visits/${draft.data.visit.id}/invoice`, vet, {});
+    check("Konsumi i vizitës lidhet me faturën", billed.status === 200 && billed.data.invoice?.id, JSON.stringify(billed.data).slice(0, 120));
+  }
+}
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

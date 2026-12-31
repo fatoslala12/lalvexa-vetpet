@@ -75,6 +75,8 @@ async function main() {
   await prisma.notification.deleteMany();
   await prisma.invoiceItem.deleteMany();
   await prisma.visitCharge.deleteMany();
+  await prisma.posSaleLine.deleteMany();
+  await prisma.posSale.deleteMany();
   await prisma.invoice.deleteMany();
   await prisma.prescriptionItem.deleteMany();
   await prisma.prescription.deleteMany();
@@ -84,7 +86,14 @@ async function main() {
   await prisma.vaccineProtocol.deleteMany();
   await prisma.preventiveCare.deleteMany();
   await prisma.visitAddendum.deleteMany();
+  await prisma.stockCountLine.deleteMany();
+  await prisma.stockCount.deleteMany();
+  await prisma.stockMovement.deleteMany();
+  await prisma.purchaseOrderLine.deleteMany();
+  await prisma.purchaseOrder.deleteMany();
+  await prisma.stockLot.deleteMany();
   await prisma.inventoryItem.deleteMany();
+  await prisma.supplier.deleteMany();
   await prisma.visit.deleteMany();
   await prisma.waitlistEntry.deleteMany();
   await prisma.vetAbsence.deleteMany();
@@ -114,6 +123,7 @@ async function main() {
       email: "kontakt@luna.vet",
       workingHours: { text: "Hën–Sht 08:00–20:00" },
       waitingRoomToken: "sala_luna_pritje",
+      petShopEnabled: true,
     },
   });
 
@@ -653,12 +663,58 @@ async function main() {
       },
     },
   });
-  await prisma.inventoryItem.createMany({
+  await prisma.user.updateMany({ where: { email: "farmaci.luna@luna.vet" }, data: { branchId: lunaBranch.id } });
+  const supplier = await prisma.supplier.create({ data: { clinicId: luna.id, name: "VetFarm Albania", phone: "+355 4 222 9090" } });
+  const medicine = await prisma.inventoryItem.create({
+    data: {
+      clinicId: luna.id, supplierId: supplier.id, sku: "MED-ANT-01", barcode: "2001001001001", name: "Antiparazitar i jashtëm",
+      category: "MEDICINE", unit: "pipetë", quantity: 24, purchasePrice: 1100, priceAll: 1800, taxRate: 20, minStock: 8,
+    },
+  });
+  const bandage = await prisma.inventoryItem.create({
+    data: {
+      clinicId: luna.id, supplierId: supplier.id, sku: "MAT-FAS-01", barcode: "2001001001002", name: "Fashë sterile",
+      category: "MEDICAL_SUPPLY", unit: "copë", quantity: 6, purchasePrice: 120, priceAll: 250, taxRate: 20, minStock: 10,
+    },
+  });
+  const food = await prisma.inventoryItem.create({
+    data: {
+      clinicId: luna.id, supplierId: supplier.id, sku: "USH-QEN-01", barcode: "2001001001003", name: "Ushqim për qen adult",
+      category: "PET_FOOD", unit: "thes", quantity: 12, purchasePrice: 3200, priceAll: 4500, taxRate: 20, minStock: 4, petShop: true,
+    },
+  });
+  const vaccine = await prisma.inventoryItem.create({
+    data: {
+      clinicId: luna.id, supplierId: supplier.id, sku: "VAK-TER-01", barcode: "2001001001004", name: "Vaksinë tërbimi",
+      category: "VACCINE", unit: "dozë", quantity: 9, purchasePrice: 700, priceAll: 1500, taxRate: 0, minStock: 3,
+    },
+  });
+  await prisma.stockLot.createMany({
     data: [
-      { clinicId: luna.id, name: "Antiparazitar i jashtëm", unit: "pipetë", quantity: 24, priceAll: 1800 },
-      { clinicId: luna.id, name: "Fashë sterile", unit: "copë", quantity: 40, priceAll: 250 },
+      { clinicId: luna.id, itemId: medicine.id, branchId: lunaBranch.id, lotNumber: "ANT-2401", expiresAt: atTirane(20, 12), quantity: 10 },
+      { clinicId: luna.id, itemId: medicine.id, branchId: lunaBranch.id, lotNumber: "ANT-2408", expiresAt: atTirane(80, 12), quantity: 14 },
+      { clinicId: luna.id, itemId: bandage.id, branchId: lunaBranch.id, lotNumber: "FAS-01", quantity: 6 },
+      { clinicId: luna.id, itemId: food.id, branchId: lunaBranch.id, lotNumber: "USH-01", expiresAt: atTirane(50, 12), quantity: 12 },
+      { clinicId: luna.id, itemId: vaccine.id, branchId: lunaBranch.id, lotNumber: "TER-SKAD", expiresAt: atTirane(-2, 12), quantity: 4 },
+      { clinicId: luna.id, itemId: vaccine.id, branchId: lunaBranch.id, lotNumber: "TER-RI", expiresAt: atTirane(120, 12), quantity: 5 },
     ],
   });
+  const pharmacist = await prisma.user.findFirst({ where: { email: "farmaci.luna@luna.vet" } });
+  const openingLots = await prisma.stockLot.findMany({ where: { clinicId: luna.id } });
+  if (pharmacist) {
+    await prisma.stockMovement.createMany({
+      data: openingLots.map((lot) => ({
+        clinicId: luna.id,
+        itemId: lot.itemId,
+        lotId: lot.id,
+        branchId: lot.branchId,
+        actorId: pharmacist.id,
+        kind: "IN" as const,
+        quantity: lot.quantity,
+        reason: "Stoku fillestar i demonstrimit",
+      })),
+    });
+  }
   await prisma.vaccination.create({
     data: {
       clinicId: luna.id,

@@ -87,6 +87,7 @@ async function SettingsBody() {
               notifyEmail: clinic.notifyEmail,
               notifySms: clinic.notifySms,
               notifyAppointments: clinic.notifyAppointments,
+              petShopEnabled: clinic.petShopEnabled,
             }}
           />
           <div className="grid gap-4 lg:grid-cols-2">

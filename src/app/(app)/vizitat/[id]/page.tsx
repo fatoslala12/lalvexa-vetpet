@@ -103,9 +103,14 @@ async function VisitBody({ params }: { params: Promise<{ id: string }> }) {
           <CardHeader><CardTitle>Shërbimet, produktet dhe faturimi</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {visit.charges.map((charge) => (
-              <p key={charge.id} className="text-sm">{charge.description} · {charge.quantity.toString()} · {charge.invoiceId ? "E faturuar" : "Pa faturë"}</p>
+              <p key={charge.id} className="text-sm">
+                {charge.description} · {charge.quantity.toString()}
+                {charge.lotSummary ? ` · lot ${charge.lotSummary}` : ""}
+                {Number(charge.taxRate) > 0 ? ` · TVSH ${charge.taxRate.toString()}%` : ""}
+                {" · "}{charge.invoiceId ? "E faturuar" : "Pa faturë"}
+              </p>
             ))}
-            {canWriteClinical(user) && <ChargeForm visitId={visit.id} services={services} products={products} />}
+            {canWriteClinical(user) && <ChargeForm visitId={visit.id} services={services.map((item) => ({ id: item.id, name: item.name }))} products={products.map((item) => ({ id: item.id, name: item.name }))} />}
             {canApproveClinical(user) && <InvoiceFromVisitButton visitId={visit.id} />}
           </CardContent>
         </Card>

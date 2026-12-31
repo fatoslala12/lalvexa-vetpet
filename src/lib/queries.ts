@@ -109,6 +109,9 @@ export async function getDashboardData(clinicId: string) {
   };
 }
 
-export function invoiceTotal(items: { quantity: number; unitPrice: { toString(): string } | number }[]) {
-  return items.reduce((sum, item) => sum + item.quantity * Number(item.unitPrice), 0);
+export function invoiceTotal(items: { quantity: number; unitPrice: { toString(): string } | number; taxRate?: { toString(): string } | number | null }[]) {
+  return items.reduce((sum, item) => {
+    const net = item.quantity * Number(item.unitPrice);
+    return sum + net + net * (Number(item.taxRate ?? 0) / 100);
+  }, 0);
 }

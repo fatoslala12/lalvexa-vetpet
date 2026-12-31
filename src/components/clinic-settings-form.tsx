@@ -18,6 +18,7 @@ type ClinicForm = {
   notifyEmail: boolean;
   notifySms: boolean;
   notifyAppointments: boolean;
+  petShopEnabled: boolean;
 };
 
 export function ClinicSettingsForm({ clinic, canEdit }: { clinic: ClinicForm; canEdit: boolean }) {
@@ -93,6 +94,10 @@ export function ClinicSettingsForm({ clinic, canEdit }: { clinic: ClinicForm; ca
         <label className="flex items-center gap-2 text-sm md:col-span-2">
           <input type="checkbox" checked={form.notifyAppointments} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, notifyAppointments: event.target.checked }))} />
           Njoftime për takimet
+        </label>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={form.petShopEnabled} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, petShopEnabled: event.target.checked }))} />
+          Aktivizo Pet Shop dhe POS
         </label>
         {canEdit && <Button type="submit" className="md:col-span-2">Ruaj konfigurimin</Button>}
       </form>
