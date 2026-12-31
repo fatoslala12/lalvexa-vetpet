@@ -129,6 +129,36 @@ if (lunaPatientId) {
   }
 }
 
+const ownerWait = await get("/api/waiting-room", owner);
+check("Pronari nuk sheh sallën e pritjes së klinikës", ownerWait.status === 403, String(ownerWait.status));
+
+const financeWait = await get("/api/waiting-room", finance);
+check("Financa nuk sheh sallën e pritjes", financeWait.status === 403, String(financeWait.status));
+
+const lunaWait = await get("/api/waiting-room", luna);
+check("Admin i Lunës sheh sallën e pritjes", lunaWait.status === 200 && Array.isArray(lunaWait.data.appointments), JSON.stringify(lunaWait.data).slice(0, 180));
+
+const monitor = await fetch(`${base}/salla/sala_luna_pritje`);
+const monitorHtml = await monitor.text();
+check("Monitori publik hapet pa hyrje", monitor.status === 200, String(monitor.status));
+check("Monitori nuk tregon pronarin", !monitorHtml.includes("Ana Leka") && !monitorHtml.includes("+355"), "të dhëna private");
+
+const overlapPatients = await get("/api/search?q=Klea", luna);
+const overlapPatientId = overlapPatients.data.results?.find((hit) => hit.type === "Pacient")?.id;
+const live = lunaWait.data.appointments?.[0];
+if (overlapPatientId && live?.vetId && live?.startsAt) {
+  const conflict = await post("/api/appointments", reception, {
+    patientId: overlapPatientId,
+    vetId: live.vetId,
+    startsAt: live.startsAt,
+    reason: "Provë mbivendosje",
+  });
+  check("Mbivendosja e takimit refuzohet", conflict.status === 409, String(conflict.status));
+}
+
+const drinWait = await get("/api/waiting-room", drin);
+check("Drin nuk sheh pacientët e sallës së Lunës", drinWait.status === 200 && !(drinWait.data.appointments ?? []).some((item) => item.patientName === "Nala"), JSON.stringify(drinWait.data).slice(0, 180));
+
 const publicQr = await fetch(`${base}/kafsha/qr_luna_luna_1`);
 check("QR publik hapet pa hyrje", publicQr.status === 200, String(publicQr.status));
 const publicHtml = await publicQr.text();

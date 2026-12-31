@@ -64,6 +64,9 @@ async function main() {
   await prisma.invoiceItem.deleteMany();
   await prisma.invoice.deleteMany();
   await prisma.visit.deleteMany();
+  await prisma.waitlistEntry.deleteMany();
+  await prisma.vetAbsence.deleteMany();
+  await prisma.vetHours.deleteMany();
   await prisma.appointment.deleteMany();
   await prisma.patient.deleteMany();
   await prisma.session.deleteMany();
@@ -88,6 +91,7 @@ async function main() {
       phone: "+355 4 222 1188",
       email: "kontakt@luna.vet",
       workingHours: { text: "Hën–Sht 08:00–20:00" },
+      waitingRoomToken: "sala_luna_pritje",
     },
   });
 
@@ -100,6 +104,7 @@ async function main() {
       address: "Rruga Kolë Idromeno 14",
       phone: "+355 22 400 210",
       email: "info@drin.vet",
+      waitingRoomToken: "sala_drin_pritje",
     },
   });
 
@@ -275,29 +280,72 @@ async function main() {
     },
   });
 
+  const lunaBranch = await prisma.branch.create({
+    data: { clinicId: luna.id, name: "Dega Kavaja", address: "Rruga e Kavajës 128", phone: luna.phone },
+  });
+  const blloku = await prisma.branch.create({
+    data: { clinicId: luna.id, name: "Dega Blloku", address: "Rruga Ismail Qemali 12", phone: "+355 4 222 1190" },
+  });
+  const drinBranch = await prisma.branch.create({
+    data: { clinicId: drin.id, name: "Dega Shkodër", address: drin.address, phone: drin.phone },
+  });
+  const room1 = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 1", kind: "Kabinet" } });
+  const room2 = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 2", kind: "Kabinet" } });
+  const room3 = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 3", kind: "Kabinet" } });
+  const station = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Stacionari", kind: "Stacionar" } });
+  await prisma.room.create({ data: { clinicId: luna.id, branchId: blloku.id, name: "Kabineti Blloku", kind: "Kabinet" } });
+  await prisma.room.create({ data: { clinicId: drin.id, branchId: drinBranch.id, name: "Kabineti 1", kind: "Kabinet" } });
+  const kontroll = await prisma.clinicService.create({ data: { clinicId: luna.id, name: "Kontroll klinik", priceAll: 2500, durationMin: 30 } });
+  const vaksine = await prisma.clinicService.create({ data: { clinicId: luna.id, name: "Vaksinë", priceAll: 1800, durationMin: 20 } });
+  await prisma.clinicService.create({ data: { clinicId: drin.id, name: "Kontroll klinik", priceAll: 2200, durationMin: 30 } });
+
+  const roomsByName: Record<string, { id: string; branchId: string | null }> = {
+    "Dhoma 1": room1,
+    "Dhoma 2": room2,
+    "Dhoma 3": room3,
+    Stacionari: station,
+  };
+
+  for (const vetUser of [vet, owner]) {
+    for (const weekday of [1, 2, 3, 4, 5, 6]) {
+      await prisma.vetHours.create({
+        data: { clinicId: luna.id, userId: vetUser.id, branchId: lunaBranch.id, weekday, startMin: 8 * 60, endMin: 20 * 60 },
+      });
+    }
+  }
+
   const todaySlots = [
     [8, 30, 0, "Kontroll rutinë", "Dhoma 1", "COMPLETED"],
     [9, 15, 2, "Vaksinë kundër tërbimit", "Dhoma 2", "COMPLETED"],
     [10, 0, 5, "Monitorim pas operacionit", "Stacionari", "IN_PROGRESS"],
-    [11, 0, 4, "Kontroll dermatologjik", "Dhoma 1", "CHECKED_IN"],
-    [12, 30, 8, "Pastrim dentar", "Dhoma 3", "SCHEDULED"],
+    [11, 0, 4, "Kontroll dermatologjik", "Dhoma 1", "WAITING"],
+    [12, 30, 8, "Pastrim dentar", "Dhoma 3", "CONFIRMED"],
     [14, 0, 9, "Vaksinë vjetore", "Dhoma 2", "SCHEDULED"],
-    [15, 30, 10, "Çalim i këmbës së pasme", "Dhoma 1", "SCHEDULED"],
+    [15, 30, 10, "Çalim i këmbës së pasme", "Dhoma 1", "CHECKED_IN"],
     [16, 15, 1, "Kontroll alergjie", "Dhoma 2", "SCHEDULED"],
   ] as const;
 
   for (const [hour, minute, patientIndex, reason, room, status] of todaySlots) {
     const startsAt = atTirane(0, hour, minute);
+    const duration = reason.toLowerCase().includes("vaksin") ? 20 : 30;
+    const linked = roomsByName[room];
+    const arrived = status === "CHECKED_IN" || status === "WAITING" || status === "IN_PROGRESS";
     const appointment = await prisma.appointment.create({
       data: {
         clinicId: luna.id,
         patientId: patients[patientIndex].id,
         vetId: hour < 12 ? vet.id : owner.id,
+        serviceId: reason.toLowerCase().includes("vaksin") ? vaksine.id : kontroll.id,
+        branchId: linked.branchId,
+        roomId: linked.id,
         startsAt,
-        endsAt: new Date(startsAt.getTime() + 30 * 60 * 1000),
+        endsAt: new Date(startsAt.getTime() + duration * 60 * 1000),
         reason,
         room,
         status,
+        priority: status === "WAITING" ? 2 : 0,
+        arrivedAt: arrived ? startsAt : null,
+        confirmedAt: status === "CONFIRMED" || arrived ? startsAt : null,
       },
     });
     if (status === "COMPLETED") {
@@ -337,14 +385,49 @@ async function main() {
         clinicId: luna.id,
         patientId: patient.id,
         vetId: vet.id,
-        startsAt: atTirane(day % 5 === 0 ? 2 : -day, 9, 0),
-        endsAt: atTirane(day % 5 === 0 ? 2 : -day, 9, 30),
+        startsAt: atTirane(day % 5 === 0 ? 2 : -day, day === 10 ? 10 : 9, 0),
+        endsAt: atTirane(day % 5 === 0 ? 2 : -day, day === 10 ? 10 : 9, 30),
         reason: day % 2 === 0 ? "Vaksinë përforcuese" : "Kontroll",
         status: day % 5 === 0 ? "SCHEDULED" : "COMPLETED",
         room: "Dhoma 1",
+        roomId: room1.id,
+        branchId: lunaBranch.id,
+        serviceId: day % 2 === 0 ? vaksine.id : kontroll.id,
       },
     });
   }
+
+  await prisma.appointment.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[12].id,
+      vetId: vet.id,
+      startsAt: atTirane(-1, 17, 0),
+      endsAt: atTirane(-1, 17, 30),
+      reason: "Kontroll i humbur",
+      status: "NO_SHOW",
+      room: "Dhoma 2",
+      roomId: room2.id,
+      branchId: lunaBranch.id,
+    },
+  });
+
+  await prisma.vetAbsence.create({
+    data: {
+      clinicId: luna.id,
+      userId: vet.id,
+      startsAt: atTirane(4, 8),
+      endsAt: atTirane(4, 20),
+      kind: "PUSHIM",
+      reason: "Pushim i planifikuar",
+    },
+  });
+  await prisma.waitlistEntry.createMany({
+    data: [
+      { clinicId: luna.id, patientId: patients[3].id, vetId: vet.id, serviceId: kontroll.id, priority: 3, notes: "Kërkon orar të mëngjesit" },
+      { clinicId: luna.id, patientId: patients[11].id, serviceId: vaksine.id, priority: 1, notes: "Pret anulim" },
+    ],
+  });
 
   const invoiceRows = [
     { client: 0, patient: 0, days: 0, status: "PAID" as const, items: [["Kontroll klinik", 1, 2500], ["Vaksinë", 1, 1800]] },
@@ -391,6 +474,7 @@ async function main() {
       endsAt: atTirane(0, 11, 30),
       reason: "Kontroll i brendshëm Drin",
       status: "SCHEDULED",
+      branchId: drinBranch.id,
     },
   });
 
@@ -443,29 +527,6 @@ async function main() {
     ],
   });
 
-  const lunaBranch = await prisma.branch.create({
-    data: { clinicId: luna.id, name: "Dega Kavaja", address: "Rruga e Kavajës 128", phone: luna.phone },
-  });
-  await prisma.branch.create({
-    data: { clinicId: luna.id, name: "Dega Blloku", address: "Rruga Ismail Qemali 12", phone: "+355 4 222 1190" },
-  });
-  await prisma.branch.create({
-    data: { clinicId: drin.id, name: "Dega Shkodër", address: drin.address, phone: drin.phone },
-  });
-  await prisma.room.createMany({
-    data: [
-      { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 1", kind: "Kabinet" },
-      { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 2", kind: "Kabinet" },
-      { clinicId: drin.id, name: "Kabineti 1", kind: "Kabinet" },
-    ],
-  });
-  await prisma.clinicService.createMany({
-    data: [
-      { clinicId: luna.id, name: "Kontroll klinik", priceAll: 2500, durationMin: 30 },
-      { clinicId: luna.id, name: "Vaksinë", priceAll: 1800, durationMin: 20 },
-      { clinicId: drin.id, name: "Kontroll klinik", priceAll: 2200, durationMin: 30 },
-    ],
-  });
   await prisma.documentTemplate.createMany({
     data: [
       { clinicId: luna.id, name: "Fletë vizite", kind: "clinical", body: "LalVexa VetPet · Fletë vizite" },

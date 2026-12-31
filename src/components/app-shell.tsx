@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Bell,
   CalendarDays,
+  Clock3,
   ChevronLeft,
   Command,
   FileText,
@@ -40,6 +41,7 @@ import { cn } from "cn";
 const nav = [
   { href: "/paneli", label: "Paneli", icon: LayoutDashboard },
   { href: "/takimet", label: "Kalendari", icon: CalendarDays },
+  { href: "/pritja", label: "Salla e pritjes", icon: Clock3 },
   { href: "/pacientet", label: "Kafshët", icon: PawPrint },
   { href: "/klientet", label: "Pronarët", icon: Users },
   { href: "/vizitat", label: "Vizitat", icon: Stethoscope },

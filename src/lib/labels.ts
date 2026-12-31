@@ -53,12 +53,14 @@ export const sexLabel: Record<Sex, string> = {
 };
 
 export const appointmentStatusLabel: Record<AppointmentStatus, string> = {
-  SCHEDULED: "E planifikuar",
-  CHECKED_IN: "E regjistruar",
+  SCHEDULED: "Rezervuar",
+  CONFIRMED: "Konfirmuar",
+  CHECKED_IN: "Ka mbërritur",
+  WAITING: "Në pritje",
   IN_PROGRESS: "Në vizitë",
-  COMPLETED: "E përfunduar",
-  CANCELLED: "E anuluar",
-  NO_SHOW: "Nuk u paraqit",
+  COMPLETED: "Përfunduar",
+  CANCELLED: "Anuluar",
+  NO_SHOW: "Nuk është paraqitur",
 };
 
 export const invoiceStatusLabel: Record<InvoiceStatus, string> = {

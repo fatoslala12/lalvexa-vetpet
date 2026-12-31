@@ -37,13 +37,47 @@ export function formatNumber(value: number) {
   return new Intl.NumberFormat("sq-AL", { maximumFractionDigits: 0 }).format(value);
 }
 
-function tiraneYmd(reference: Date) {
+export function tiraneYmd(reference: Date) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(reference);
+}
+
+export function startOfTiraneYmd(ymd: string) {
+  for (const offset of ["+01:00", "+02:00"]) {
+    const candidate = new Date(`${ymd}T00:00:00${offset}`);
+    if (tiraneYmd(candidate) === ymd && tiraneHour(candidate) === 0) {
+      return candidate;
+    }
+  }
+  return new Date(`${ymd}T00:00:00+01:00`);
+}
+
+export function shiftYmd(ymd: string, days: number) {
+  const date = new Date(`${ymd}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function weekdayOfYmd(ymd: string) {
+  const noon = new Date(`${ymd}T12:00:00Z`);
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }).format(noon);
+  return { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[weekday] ?? 1;
+}
+
+export function weekDays(ymd: string) {
+  const monday = shiftYmd(ymd, 1 - weekdayOfYmd(ymd));
+  return Array.from({ length: 7 }, (_, index) => shiftYmd(monday, index));
+}
+
+export function monthGrid(ymd: string) {
+  const [year, month] = ymd.split("-").map(Number);
+  const first = `${year}-${String(month).padStart(2, "0")}-01`;
+  const start = shiftYmd(first, 1 - weekdayOfYmd(first));
+  return Array.from({ length: 42 }, (_, index) => shiftYmd(start, index));
 }
 
 export function startOfTiraneDay(reference = new Date()) {

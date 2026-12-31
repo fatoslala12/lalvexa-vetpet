@@ -105,7 +105,7 @@ export async function getDashboardData(clinicId: string) {
     visitSeries,
     species: species.map((row) => ({ species: row.species, count: row._count._all })),
     completedToday: appointmentsToday.filter((item) => item.status === "COMPLETED").length,
-    waitingToday: appointmentsToday.filter((item) => item.status === "CHECKED_IN" || item.status === "SCHEDULED").length,
+    waitingToday: appointmentsToday.filter((item) => item.status === "CHECKED_IN" || item.status === "WAITING" || item.status === "CONFIRMED").length,
   };
 }
 

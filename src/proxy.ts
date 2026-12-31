@@ -19,7 +19,8 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
     pathname.startsWith("/brand") ||
-    pathname.startsWith("/kafsha/")
+    pathname.startsWith("/kafsha/") ||
+    pathname.startsWith("/salla/")
   ) {
     return NextResponse.next();
   }

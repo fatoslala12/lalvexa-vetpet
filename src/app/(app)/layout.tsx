@@ -9,6 +9,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
   const allowed = [
     userCan(user, "appointments", "VIEW") || userCan(user, "reports", "VIEW") ? "/paneli" : null,
     userCan(user, "appointments", "VIEW") ? "/takimet" : null,
+    userCan(user, "appointments", "VIEW") ? "/pritja" : null,
     userCan(user, "patients", "VIEW") ? "/pacientet" : null,
     userCan(user, "clients", "VIEW") ? "/klientet" : null,
     userCan(user, "clinical_records", "VIEW") ? "/vizitat" : null,
