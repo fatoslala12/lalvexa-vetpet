@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { FileField } from "@/components/file-field";
 
 export function BookingForm({
   patients,
@@ -188,7 +189,7 @@ export function UploadForms({ patientId }: { patientId: string }) {
         void upload("/api/portal/photos", form);
       }}>
         <p className="font-medium">Fotografi</p>
-        <input name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
+        <FileField name="file" accept="image/jpeg,image/png,image/webp" required />
         <button className="h-10 w-full rounded-2xl bg-[#1f6b5c] text-sm text-white">Ngarko fotografinë</button>
       </form>
       <form className="space-y-2 rounded-[28px] bg-white p-4 shadow-sm" onSubmit={(event) => {
@@ -199,7 +200,7 @@ export function UploadForms({ patientId }: { patientId: string }) {
       }}>
         <p className="font-medium">Dokument</p>
         <input name="title" required minLength={2} placeholder="Titulli" className="h-11 w-full rounded-2xl border border-[#eadfce] px-3 text-sm" />
-        <input name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+        <FileField name="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
         <button className="h-10 w-full rounded-2xl border border-[#1f6b5c] text-sm text-[#1f6b5c]">Ngarko dokumentin</button>
       </form>
     </div>

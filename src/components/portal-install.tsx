@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 
 export function PortalInstall() {
-  const [ready, setReady] = useState(false);
+  const [installEvent, setInstallEvent] = useState<(Event & { prompt: () => Promise<void> }) | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
-    const onPrompt = () => setReady(true);
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as Event & { prompt: () => Promise<void> });
+    };
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
@@ -34,9 +37,23 @@ export function PortalInstall() {
   }
 
   return (
-    <button type="button" onClick={enablePush} className="rounded-full bg-[#1f6b5c] px-3 py-1.5 text-xs font-medium text-white">
-      {ready ? "Instalo" : "Njoftimet"}
-    </button>
+    <div className="flex items-center gap-2">
+      {installEvent && (
+        <button
+          type="button"
+          className="rounded-lg bg-[#0d766e] px-3 py-1.5 text-xs font-medium text-white"
+          onClick={async () => {
+            await installEvent.prompt();
+            setInstallEvent(null);
+          }}
+        >
+          Instalo
+        </button>
+      )}
+      <button type="button" onClick={enablePush} className="rounded-lg border px-3 py-1.5 text-xs font-medium">
+        Njoftimet
+      </button>
+    </div>
   );
 }
 

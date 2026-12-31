@@ -23,24 +23,26 @@ export function BrandMark({
     );
   }
 
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
+  if (collapsed) {
+    return (
       <Image
         src="/brand/lalvexa-vetpet-stacked.png"
-        alt=""
-        width={40}
-        height={40}
-        className="size-10 rounded-xl object-cover object-top"
+        alt="LalVexa VetPet"
+        width={36}
+        height={36}
+        className={cn("size-9 rounded-lg object-cover object-top", className)}
       />
-      {!collapsed && (
-        <div>
-          <p className="text-sm font-semibold tracking-tight">
-            <span className="text-[#132238] dark:text-white">LalVexa</span>{" "}
-            <span className="text-[#0D766E]">VetPet</span>
-          </p>
-          <p className="text-[11px] text-muted-foreground">Teknologji për një kujdes më të mirë.</p>
-        </div>
-      )}
-    </div>
+    );
+  }
+
+  return (
+    <Image
+      src="/brand/lalvexa-vetpet-horizontal.png"
+      alt="LalVexa VetPet"
+      width={168}
+      height={40}
+      className={cn("h-9 w-auto", className)}
+      priority
+    />
   );
 }

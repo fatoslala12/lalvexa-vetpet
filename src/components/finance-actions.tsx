@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 async function send(url: string, body: unknown) {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -259,52 +262,94 @@ export function InvoiceMoneyForms({ invoiceId, remaining, paid, canApprove, canI
           toast.success(`Mandati ${result.data.payment.number} u ruajt.`);
           router.refresh();
         }}>
-          <Input name="amount" type="number" step="0.01" defaultValue={remaining} />
-          <select name="method" className="h-9 w-full rounded-lg border bg-background px-3 text-sm">
-            {methods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <Input name="note" placeholder="Shënim pagese" />
+          <div className="space-y-1"><Label htmlFor="payAmount">Shuma (ALL)</Label><Input id="payAmount" name="amount" type="number" step="0.01" defaultValue={remaining} /></div>
+          <div className="space-y-1">
+            <Label htmlFor="payMethod">Mënyra e pagesës</Label>
+            <select id="payMethod" name="method" className="h-10 w-full rounded-lg border bg-background px-3 text-sm">
+              {methods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1"><Label htmlFor="payNote">Shënim</Label><Input id="payNote" name="note" placeholder="Opsionale" /></div>
           <Button type="submit">Regjistro pagesën</Button>
         </form>
       )}
-      {canApprove && paid === 0 && (
-        <form className="grid gap-2 md:grid-cols-3" onSubmit={async (event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          const result = await send(`/api/invoices/${invoiceId}/discount`, {
-            discountAmount: Number(form.get("discountAmount")),
-            reason: form.get("reason"),
-          });
-          if (!result.ok) return toast.error(result.data.error ?? "Zbritja nuk u miratua.");
-          toast.success("Zbritja u miratua.");
-          router.refresh();
-        }}>
-          <Input name="discountAmount" type="number" required placeholder="Zbritja ALL" />
-          <Input name="reason" required placeholder="Arsyeja e zbritjes" />
-          <Button type="submit" variant="outline">Mirato zbritjen</Button>
-        </form>
-      )}
-      {canApprove && paid > 0 && (
-        <form className="grid gap-2 md:grid-cols-3" onSubmit={async (event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          const result = await send(`/api/invoices/${invoiceId}/refund`, {
-            amount: Number(form.get("amount")),
-            method: form.get("method"),
-            reason: form.get("reason"),
-          });
-          if (!result.ok) return toast.error(result.data.error ?? "Rimbursimi nuk u krye.");
-          toast.success("Rimbursimi u regjistrua.");
-          router.refresh();
-        }}>
-          <Input name="amount" type="number" required placeholder="Rimbursimi" />
-          <select name="method" className="h-9 w-full rounded-lg border bg-background px-3 text-sm">
-            {methods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <Input name="reason" required placeholder="Arsyeja e rimbursimit" />
-          <Button type="submit" variant="outline">Rimburso</Button>
-        </form>
-      )}
+      {canApprove && paid === 0 && <DiscountDialog invoiceId={invoiceId} />}
+      {canApprove && paid > 0 && <RefundDialog invoiceId={invoiceId} />}
     </div>
+  );
+}
+
+function DiscountDialog({ invoiceId }: { invoiceId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>Mirato zbritje</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Zbritje e faturës</DialogTitle>
+            <DialogDescription>Zbritja ndryshon shumën e dokumentit të brendshëm. Konfirmo para se të ruhet.</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-3" onSubmit={async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const result = await send(`/api/invoices/${invoiceId}/discount`, {
+              discountAmount: Number(form.get("discountAmount")),
+              reason: form.get("reason"),
+            });
+            if (!result.ok) return toast.error(result.data.error ?? "Zbritja nuk u miratua.");
+            toast.success("Zbritja u miratua.");
+            setOpen(false);
+            router.refresh();
+          }}>
+            <div className="space-y-1"><Label htmlFor="discountAmount">Zbritja (ALL)</Label><Input id="discountAmount" name="discountAmount" type="number" required /></div>
+            <div className="space-y-1"><Label htmlFor="discountReason">Arsyeja</Label><Input id="discountReason" name="reason" required /></div>
+            <Button type="submit">Konfirmo zbritjen</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function RefundDialog({ invoiceId }: { invoiceId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>Rimburso</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rimbursim</DialogTitle>
+            <DialogDescription>Rimbursimi regjistrohet vetëm pasi e konfirmon. Dokumenti mbetet i brendshëm derisa të fiskalizohet.</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-3" onSubmit={async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const result = await send(`/api/invoices/${invoiceId}/refund`, {
+              amount: Number(form.get("amount")),
+              method: form.get("method"),
+              reason: form.get("reason"),
+            });
+            if (!result.ok) return toast.error(result.data.error ?? "Rimbursimi nuk u krye.");
+            toast.success("Rimbursimi u regjistrua.");
+            setOpen(false);
+            router.refresh();
+          }}>
+            <div className="space-y-1"><Label htmlFor="refundAmount">Shuma (ALL)</Label><Input id="refundAmount" name="amount" type="number" required /></div>
+            <div className="space-y-1">
+              <Label htmlFor="refundMethod">Mënyra</Label>
+              <select id="refundMethod" name="method" className="h-10 w-full rounded-lg border bg-background px-3 text-sm">
+                {methods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1"><Label htmlFor="refundReason">Arsyeja</Label><Input id="refundReason" name="reason" required /></div>
+            <Button type="submit">Konfirmo rimbursimin</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

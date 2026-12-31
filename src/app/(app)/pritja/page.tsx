@@ -26,7 +26,7 @@ async function WaitingBody() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Salla e pritjes</h1>
+        <h1 className="page-title">Salla e pritjes</h1>
         <p className="text-sm text-muted-foreground">Ekrani i recepsionit për {user.clinicName}. Përditësohet vetë çdo 15 sekonda.</p>
       </div>
       <WaitingRoom

@@ -22,6 +22,7 @@ export type SessionUser = {
   totpEnabled: boolean;
   grants: Grant[];
   sessionId: string;
+  sessionExpiresAt: string;
 };
 
 function hashToken(token: string) {
@@ -112,6 +113,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       allowed: grant.allowed,
     })),
     sessionId: session.id,
+    sessionExpiresAt: session.expiresAt.toISOString(),
   };
 }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,7 @@ export function LoginForm() {
   const [needsCode, setNeedsCode] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -77,16 +79,21 @@ export function LoginForm() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Fjalëkalimi</Label>
-              <Input
-                id="password"
-                type="password"
-                className="h-10 px-3"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                minLength={8}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  className="h-10 px-3 pr-10"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                  minLength={8}
+                />
+                <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" aria-label={showPassword ? "Fshih fjalëkalimin" : "Shfaq fjalëkalimin"} onClick={() => setShowPassword((value) => !value)}>
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </div>
           </>
         )}

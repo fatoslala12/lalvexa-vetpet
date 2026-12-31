@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   applicationName: "LalVexa VetPet",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "VetPet", statusBarStyle: "default" },
-  icons: { apple: "/icons/icon-192.png" },
+  icons: { apple: "/icons/icon-192.png", icon: "/icons/icon-192.png" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

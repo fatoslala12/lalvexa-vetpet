@@ -108,24 +108,28 @@ async function PatientBody({
       at: record.occurredAt,
       title: record.title,
       detail: `${recordKindLabel[record.kind]} · versioni ${record.version} · ${authorName[record.authorId] ?? "Staf"}`,
+      href: `/pacientet/${patient.id}?tab=historiku`,
     })),
     ...patient.visits.map((visit) => ({
       id: `v-${visit.id}`,
       at: visit.visitedAt,
       title: visit.complaint,
       detail: showClinical ? `${visit.diagnosis} · ${visit.vet.fullName}` : "Vizitë",
+      href: `/vizitat/${visit.id}`,
     })),
     ...patient.weights.map((entry) => ({
       id: `w-${entry.id}`,
       at: entry.measuredAt,
       title: `Pesha ${entry.weightKg.toString()} kg`,
       detail: "Matje peshe",
+      href: `/pacientet/${patient.id}?tab=pesha`,
     })),
     ...patient.appointments.map((appointment) => ({
       id: `a-${appointment.id}`,
       at: appointment.startsAt,
       title: appointment.reason,
       detail: "Takim",
+      href: "/takimet",
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
@@ -142,7 +146,7 @@ async function PatientBody({
           )}
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold">{patient.name}</h1>
+              <h1 className="page-title">{patient.name}</h1>
               <PatientBadge status={patient.status} />
             </div>
             <p className="text-sm text-muted-foreground">
@@ -159,16 +163,22 @@ async function PatientBody({
         </CardContent>
       </Card>
 
-      <div className="flex gap-2 overflow-auto pb-1">
+      <div className="flex gap-1 overflow-auto border-b">
         {tabs.map(([key, label]) => (
           <Link
             key={key}
             href={`/pacientet/${patient.id}?tab=${key}`}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${tab === key ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+            className={`relative whitespace-nowrap px-3 py-2 text-sm ${tab === key ? "font-medium text-foreground" : "text-muted-foreground"}`}
           >
             {label}
+            {tab === key && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />}
           </Link>
         ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link className="rounded-lg border px-3 py-1.5 text-sm" href="/takimet?new=1">Krijo takim</Link>
+        <Link className="rounded-lg border px-3 py-1.5 text-sm" href={`/vizitat`}>Hap vizitat</Link>
+        <Link className="rounded-lg border px-3 py-1.5 text-sm" href="/vaksinat">Vaksinat</Link>
       </div>
 
       {tab === "permbledhje" && (
@@ -235,14 +245,14 @@ async function PatientBody({
         <div className="space-y-3">
           {showClinical && userCan(user, "clinical_records", "CREATE") && <RecordForm patientId={patient.id} defaultKind="NOTE" />}
           <Card className="border-0 shadow-sm">
-            <CardHeader><CardTitle>Medical Timeline</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Historiku mjekësor</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {timeline.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka ngjarje në kartelë.</p>}
               {timeline.map((item) => (
-                <div key={item.id} className="border-l-2 border-primary/40 pl-3">
+                <Link key={item.id} href={item.href} className="block border-l-2 border-primary/40 pl-3">
                   <p className="text-sm font-medium">{item.title}</p>
                   <p className="text-xs text-muted-foreground">{formatDateTime(item.at)} · {item.detail}</p>
-                </div>
+                </Link>
               ))}
             </CardContent>
           </Card>
@@ -346,6 +356,14 @@ async function PatientBody({
           <CardContent className="space-y-3">
             {userCan(user, "patients", "UPDATE") && <WeightForm patientId={patient.id} />}
             {patient.weights.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka matje peshe.</p>}
+            {patient.weights.length > 1 && (
+              <div className="flex h-28 items-end gap-1">
+                {[...patient.weights].reverse().map((entry) => {
+                  const max = Math.max(...patient.weights.map((item) => Number(item.weightKg)), 1);
+                  return <div key={entry.id} title={`${entry.weightKg.toString()} kg`} className="flex-1 rounded-t bg-primary/70" style={{ height: `${Math.max(8, (Number(entry.weightKg) / max) * 100)}%` }} />;
+                })}
+              </div>
+            )}
             {patient.weights.map((entry) => (
               <p key={entry.id} className="text-sm">{formatDateTime(entry.measuredAt)} · {entry.weightKg.toString()} kg</p>
             ))}
@@ -376,7 +394,7 @@ async function PatientBody({
             {!userCan(user, "invoices", "VIEW") && <p className="text-muted-foreground">Nuk ke leje për faturat.</p>}
             {userCan(user, "invoices", "VIEW") && patient.invoices.length === 0 && <p className="text-muted-foreground">Nuk ka fatura për këtë kafshë.</p>}
             {userCan(user, "invoices", "VIEW") && patient.invoices.map((invoice) => (
-              <p key={invoice.id}>{invoice.number} · {formatMoney(invoiceTotal(invoice.items))}</p>
+              <p key={invoice.id}><Link className="text-primary" href={`/faturat/${invoice.id}`}>{invoice.number}</Link> · {formatMoney(invoiceTotal(invoice.items))}</p>
             ))}
           </CardContent>
         </Card>

@@ -135,8 +135,8 @@ async function SettingsBody() {
             </Card>
           </div>
           {userCan(user, "staff", "VIEW") && (
-            <Card className="border-0 shadow-sm">
-              <CardHeader><CardTitle>Personeli</CardTitle></CardHeader>
+            <Card id="personeli" className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Stafi</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {clinic.users.map((member) => (
                   <p key={member.id}>{member.fullName} · {roleLabel[member.role]} · {member.email}</p>

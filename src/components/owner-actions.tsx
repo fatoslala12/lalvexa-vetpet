@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FileField } from "@/components/file-field";
 
 type OwnerValues = {
   id?: string;
@@ -169,7 +170,7 @@ export function DocumentUpload({
     <form onSubmit={onSubmit} className="grid gap-2 md:grid-cols-3">
       <Input name="title" required placeholder="Titulli" />
       <Input name="kind" placeholder="Lloji, p.sh. Pëlqim" defaultValue="Dokument" />
-      <Input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp" />
+      <FileField name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp" />
       <Button type="submit" className="md:col-span-3">Ngarko dokumentin</Button>
     </form>
   );

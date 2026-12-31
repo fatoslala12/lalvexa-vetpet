@@ -46,7 +46,7 @@ async function PortalHome() {
 
       {featured && (
         <Link href={`/portali/kafshet/${featured.id}`} className="block overflow-hidden rounded-[28px] bg-white shadow-sm">
-          <div className="flex h-48 items-center justify-center bg-[#f3e6d4]">
+          <div className="flex h-48 items-center justify-center bg-[#e7f6f4]">
             {featured.photoPath ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/patients/${featured.id}/photo`} alt={featured.name} className="h-full w-full object-cover" />
@@ -62,13 +62,13 @@ async function PortalHome() {
       )}
 
       {appointment && (
-        <div className="rounded-3xl bg-[#e5f6df] px-4 py-3">
-          <p className="text-sm font-medium text-[#1f6b5c]">Takimi i radhës</p>
+        <div className="rounded-2xl bg-[#e7f6f4] px-4 py-3">
+          <p className="text-sm font-medium text-[#0d766e]">Takimi i radhës</p>
           <p className="text-sm">{appointment.patient.name} · {formatDateTime(appointment.startsAt)}</p>
         </div>
       )}
 
-      <Link href="/portali/takimet" className="flex h-12 items-center justify-center rounded-2xl bg-[#1f6b5c] text-sm font-semibold text-white">
+      <Link href="/portali/takimet" className="flex h-12 items-center justify-center rounded-xl bg-[#0d766e] text-sm font-semibold text-white">
         Rezervo një vizitë
       </Link>
 

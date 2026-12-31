@@ -26,6 +26,7 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/api/public/") ||
     pathname.startsWith("/icons/") ||
     pathname === "/sw.js" ||
+    pathname === "/offline.html" ||
     pathname === "/manifest.webmanifest"
   ) {
     return NextResponse.next();

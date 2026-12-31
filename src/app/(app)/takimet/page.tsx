@@ -99,7 +99,7 @@ async function AppointmentsBody({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Kalendari</h1>
+        <h1 className="page-title">Kalendari</h1>
         <p className="text-sm text-muted-foreground">Axhenda e {user.clinicName} · {formatDate(`${date}T12:00:00Z`)}</p>
       </div>
       {(bookings.length > 0 || changes.length > 0) && userCan(user, "appointments", "UPDATE") && (

@@ -45,7 +45,7 @@ async function VisitsBody() {
         </CardContent>
       </Card>
       {userCan(user, "clinical_records", "VIEW") && (
-        <Link href="/vaksinat" className="text-sm text-primary">Hap Vaccine Center</Link>
+        <Link href="/vaksinat" className="text-sm text-primary">Hap Qendrën e vaksinimit</Link>
       )}
     </div>
   );

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export type VisitDraft = {
   id: string;
@@ -33,45 +34,57 @@ export type VisitDraft = {
   nextCheckAt: string;
 };
 
-const fields: Array<[keyof VisitDraft, string, "input" | "area"]> = [
-  ["visitType", "Lloji i vizitës", "input"],
-  ["complaint", "Arsyeja e paraqitjes", "area"],
-  ["anamnesis", "Anamneza", "area"],
-  ["weightKg", "Pesha (kg)", "input"],
-  ["temperatureC", "Temperatura (°C)", "input"],
-  ["heartRate", "Frekuenca kardiake", "input"],
-  ["respiratoryRate", "Frekuenca respiratore", "input"],
-  ["physicalExam", "Ekzaminimi fizik", "area"],
-  ["clinicalFindings", "Gjetjet klinike", "area"],
-  ["preliminaryDiagnosis", "Diagnoza paraprake", "area"],
-  ["diagnosis", "Diagnoza përfundimtare", "area"],
-  ["treatment", "Plani i trajtimit", "area"],
-  ["medicationsNote", "Medikamentet", "area"],
-  ["recommendations", "Rekomandimet", "area"],
-  ["nextCheckAt", "Kontrolli i radhës", "input"],
-  ["soapSubjective", "SOAP · Subjective (Subjektive)", "area"],
-  ["soapObjective", "SOAP · Objective (Objektive)", "area"],
-  ["soapAssessment", "SOAP · Assessment (Vlerësimi)", "area"],
-  ["soapPlan", "SOAP · Plan (Plani)", "area"],
-];
+const sections = [
+  { id: "permbledhje", label: "Përmbledhje", fields: [["visitType", "Lloji i vizitës", "input"], ["complaint", "Arsyeja e paraqitjes", "area"]] },
+  { id: "anamneza", label: "Anamneza", fields: [["anamnesis", "Anamneza", "area"]] },
+  { id: "parametrat", label: "Parametrat jetësorë", fields: [["weightKg", "Pesha (kg)", "input"], ["temperatureC", "Temperatura (°C)", "input"], ["heartRate", "Frekuenca kardiake", "input"], ["respiratoryRate", "Frekuenca respiratore", "input"]] },
+  { id: "ekzaminimi", label: "Ekzaminimi", fields: [["physicalExam", "Ekzaminimi fizik", "area"], ["clinicalFindings", "Gjetjet klinike", "area"]] },
+  { id: "diagnoza", label: "Diagnoza", fields: [["preliminaryDiagnosis", "Diagnoza paraprake", "area"], ["diagnosis", "Diagnoza përfundimtare", "area"]] },
+  { id: "soap", label: "SOAP", fields: [["soapSubjective", "SOAP · Subjektive", "area"], ["soapObjective", "SOAP · Objektive", "area"], ["soapAssessment", "SOAP · Vlerësimi", "area"], ["soapPlan", "SOAP · Plani", "area"]] },
+  { id: "trajtimi", label: "Trajtimi", fields: [["treatment", "Plani i trajtimit", "area"], ["recommendations", "Rekomandimet", "area"], ["nextCheckAt", "Kontrolli i radhës", "input"]] },
+  { id: "medikamentet", label: "Medikamentet", fields: [["medicationsNote", "Medikamentet", "area"]] },
+] as const;
 
 export function VisitEditor({
   visit,
   vets,
   canEdit,
   canFinalize,
+  chartHref,
+  reportHref,
+  side,
+  extras,
 }: {
   visit: VisitDraft;
   vets: Array<{ id: string; name: string }>;
   canEdit: boolean;
   canFinalize: boolean;
+  chartHref: string;
+  reportHref?: string;
+  side: ReactNode;
+  extras: ReactNode;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(visit);
+  const [section, setSection] = useState("permbledhje");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [savedAt, setSavedAt] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const timer = useRef<number | null>(null);
   const ready = useRef(false);
   const locked = visit.status === "FINALIZED" || !canEdit;
+  const active = useMemo(() => sections.find((item) => item.id === section) ?? sections[0], [section]);
+
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent) => {
+      if (!dirty) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [dirty]);
 
   useEffect(() => {
     if (locked) return;
@@ -79,6 +92,7 @@ export function VisitEditor({
       ready.current = true;
       return;
     }
+    setDirty(true);
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       void save(draft);
@@ -89,6 +103,7 @@ export function VisitEditor({
   }, [draft, locked]);
 
   async function save(next: VisitDraft) {
+    setSaveState("saving");
     const response = await fetch(`/api/visits/${next.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -117,14 +132,19 @@ export function VisitEditor({
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      toast.error(data.error ?? "Drafti nuk u ruajt.");
-      return;
+      setSaveState("failed");
+      toast.error(data.error ?? "Ruajtja dështoi.");
+      return false;
     }
-    setSavedAt(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }));
+    setDirty(false);
+    setSaveState("saved");
+    setSavedAt(new Date().toLocaleTimeString("sq-AL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Tirane" }));
+    return true;
   }
 
   async function finalize() {
-    await save(draft);
+    const ok = await save(draft);
+    if (!ok) return;
     const response = await fetch(`/api/visits/${draft.id}/finalize`, { method: "POST" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -132,6 +152,7 @@ export function VisitEditor({
       return;
     }
     toast.success("Vizita u finalizua.");
+    setConfirmOpen(false);
     router.refresh();
   }
 
@@ -154,54 +175,101 @@ export function VisitEditor({
     router.refresh();
   }
 
+  const statusText = visit.status === "FINALIZED"
+    ? "Finalizuar"
+    : saveState === "saving"
+      ? "Duke ruajtur…"
+      : saveState === "failed"
+        ? "Ruajtja dështoi — provo përsëri"
+        : savedAt
+          ? `U ruajt në orën ${savedAt}`
+          : dirty
+            ? "Ndryshime të paruajtura"
+            : "Në përgatitje";
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {visit.status === "FINALIZED" ? "Finalizuar" : "Draft"}
-          {savedAt ? ` · ruajtur automatikisht ${savedAt}` : ""}
-        </p>
-        {visit.status === "DRAFT" && canFinalize && <Button onClick={finalize}>Finalizo vizitën</Button>}
-      </div>
-      <div className="space-y-1">
-        <Label>Veterineri përgjegjës</Label>
-        <select
-          disabled={locked}
-          value={draft.vetId}
-          onChange={(event) => setDraft((current) => ({ ...current, vetId: event.target.value }))}
-          className="h-9 w-full rounded-lg border bg-background px-3 text-sm"
-        >
-          {vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}
-        </select>
-      </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {fields.map(([key, label, kind]) => (
-          <div key={key} className={kind === "area" ? "space-y-1 md:col-span-2" : "space-y-1"}>
-            <Label>{label}</Label>
-            {kind === "area" ? (
-              <Textarea
-                disabled={locked}
-                value={draft[key]}
-                onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
-              />
-            ) : (
-              <Input
-                disabled={locked}
-                type={key === "nextCheckAt" ? "date" : "text"}
-                value={draft[key]}
-                onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
-              />
-            )}
+      <div className="grid gap-4 xl:grid-cols-[200px_minmax(0,1fr)_280px]">
+        <nav className="flex gap-2 overflow-auto xl:block xl:space-y-1">
+          {sections.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSection(item.id)}
+              className={`shrink-0 rounded-lg px-3 py-2 text-left text-sm xl:w-full ${section === item.id ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted"}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="surface-card space-y-4 p-4">
+          <div className="space-y-1">
+            <Label>Veterineri përgjegjës</Label>
+            <select
+              disabled={locked}
+              value={draft.vetId}
+              onChange={(event) => setDraft((current) => ({ ...current, vetId: event.target.value }))}
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+            >
+              {vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}
+            </select>
           </div>
-        ))}
+          <div className="grid gap-3 md:grid-cols-2">
+            {active.fields.map(([key, label, kind]) => (
+              <div key={key} className={kind === "area" ? "space-y-1 md:col-span-2" : "space-y-1"}>
+                <Label>{label}</Label>
+                {kind === "area" ? (
+                  <Textarea
+                    disabled={locked}
+                    value={draft[key]}
+                    onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+                  />
+                ) : (
+                  <Input
+                    disabled={locked}
+                    type={key === "nextCheckAt" ? "date" : "text"}
+                    value={draft[key]}
+                    onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <aside className="space-y-3">{side}</aside>
       </div>
+
+      <div className="sticky bottom-20 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-3 lg:bottom-4">
+        <p className={`mr-auto text-sm ${saveState === "failed" ? "text-destructive" : "text-muted-foreground"}`}>{statusText}</p>
+        {visit.status === "DRAFT" && canEdit && <Button type="button" variant="outline" onClick={() => void save(draft)}>Ruaj draftin</Button>}
+        {saveState === "failed" && <Button type="button" variant="outline" onClick={() => void save(draft)}>Provo përsëri</Button>}
+        <a className="inline-flex h-8 items-center rounded-lg border px-3 text-sm" href={chartHref}>Hap kartelën</a>
+        {reportHref && <a className="inline-flex h-8 items-center rounded-lg border px-3 text-sm" href={reportHref}>Printo ose shkarko</a>}
+        {visit.status === "DRAFT" && canFinalize && <Button type="button" onClick={() => setConfirmOpen(true)}>Finalizo vizitën</Button>}
+      </div>
+
+      {extras}
+
       {visit.status === "FINALIZED" && canFinalize && (
-        <form onSubmit={addendum} className="space-y-2 rounded-2xl border bg-card p-4">
+        <form onSubmit={addendum} className="space-y-2 rounded-xl border bg-card p-4">
           <Label>Shtesë e dokumentuar</Label>
           <Textarea name="body" required minLength={5} placeholder="Korrigjimi ruhet si shtesë, pa ndryshuar tekstin e finalizuar." />
           <Button type="submit">Ruaj shtesën</Button>
         </form>
       )}
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Finalizo vizitën</DialogTitle>
+            <DialogDescription>Pas finalizimit, teksti klinik nuk ndryshohet. Korrigjimet bëhen me shtesa.</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>Anulo</Button>
+            <Button type="button" onClick={() => void finalize()}>Konfirmo finalizimin</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

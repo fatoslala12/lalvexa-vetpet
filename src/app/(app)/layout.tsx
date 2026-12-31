@@ -1,11 +1,17 @@
 import { Suspense } from "react";
 import { requireClinicUser, userCan } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/app-shell";
 import { PageTransition } from "@/components/page-transition";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function AuthedShell({ children }: { children: React.ReactNode }) {
   const user = await requireClinicUser();
+  const branches = await prisma.branch.findMany({
+    where: { clinicId: user.clinicId, active: true },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
   const allowed = [
     "/paneli",
     "/njoftimet",
@@ -27,9 +33,21 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
     userCan(user, "reports", "VIEW") ? "/raportet" : null,
     userCan(user, "audit", "VIEW") ? "/auditi" : null,
     "/cilesimet",
+    userCan(user, "staff", "VIEW") ? "/cilesimet#personeli" : null,
   ].filter((href): href is string => Boolean(href));
   return (
-    <AppShell user={user} allowedHrefs={allowed}>
+    <AppShell
+      user={user}
+      allowedHrefs={allowed}
+      branches={branches}
+      actions={{
+        patients: userCan(user, "patients", "CREATE"),
+        appointments: userCan(user, "appointments", "CREATE"),
+        invoices: userCan(user, "invoices", "VIEW"),
+        pharmacy: userCan(user, "pharmacy", "VIEW"),
+        visits: userCan(user, "clinical_records", "VIEW"),
+      }}
+    >
       <PageTransition>{children}</PageTransition>
     </AppShell>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -129,6 +129,11 @@ export function CalendarBoard({
   monitorHref: string;
 }) {
   const router = useRouter();
+  useEffect(() => {
+    if (window.innerWidth < 768 && view === "ditor" && !new URLSearchParams(window.location.search).has("view")) {
+      router.replace(`/takimet?view=liste&date=${date}`);
+    }
+  }, [date, router, view]);
   const [selected, setSelected] = useState<CalendarAppointment | null>(null);
   const [showForm, setShowForm] = useState(openCreate);
   const [waitPatient, setWaitPatient] = useState("");
