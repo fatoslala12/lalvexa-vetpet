@@ -1,0 +1,52 @@
+import type {
+  AppointmentStatus,
+  InvoiceStatus,
+  PatientStatus,
+  Role,
+  Sex,
+  Species,
+} from "@/generated/prisma/client";
+
+export const roleLabel: Record<Role, string> = {
+  OWNER: "Administrator",
+  VET: "Veteriner",
+  NURSE: "Infermier",
+  RECEPTION: "Recepsion",
+};
+
+export const speciesLabel: Record<Species, string> = {
+  DOG: "Qen",
+  CAT: "Mace",
+  BIRD: "Zog",
+  RABBIT: "Lepur",
+  OTHER: "Tjetër",
+};
+
+export const sexLabel: Record<Sex, string> = {
+  MALE: "Mashkull",
+  FEMALE: "Femër",
+  UNKNOWN: "E panjohur",
+};
+
+export const appointmentStatusLabel: Record<AppointmentStatus, string> = {
+  SCHEDULED: "E planifikuar",
+  CHECKED_IN: "E regjistruar",
+  IN_PROGRESS: "Në vizitë",
+  COMPLETED: "E përfunduar",
+  CANCELLED: "E anuluar",
+  NO_SHOW: "Nuk u paraqit",
+};
+
+export const invoiceStatusLabel: Record<InvoiceStatus, string> = {
+  DRAFT: "Draft",
+  ISSUED: "E lëshuar",
+  PAID: "E paguar",
+  OVERDUE: "E vonuar",
+  VOID: "E anuluar",
+};
+
+export const patientStatusLabel: Record<PatientStatus, string> = {
+  ACTIVE: "Aktiv",
+  HOSPITALIZED: "I shtruar",
+  DECEASED: "I ndjerë",
+};

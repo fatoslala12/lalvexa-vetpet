@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const demoAccounts = [
+  { email: "elira.hoxha@luna.vet", role: "Administratore" },
+  { email: "arben.kola@luna.vet", role: "Veteriner" },
+  { email: "tea.dervishi@luna.vet", role: "Recepsion" },
+];
+
+export function LoginForm() {
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const [email, setEmail] = useState("elira.hoxha@luna.vet");
+  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setPending(true);
+    setError("");
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await response.json().catch(() => ({}));
+    setPending(false);
+    if (!response.ok) {
+      setError(data.error ?? "Hyrja dështoi. Provo përsëri.");
+      toast.error(data.error ?? "Hyrja dështoi.");
+      return;
+    }
+    toast.success("Mirë se erdhe në VetLuna.");
+    router.push("/paneli");
+    router.refresh();
+  }
+
+  return (
+    <motion.form
+      onSubmit={onSubmit}
+      initial={reduce ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 220, damping: 24 }}
+      className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-sm md:p-8"
+    >
+      <div className="mb-6">
+        <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">VetLuna</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Hyr në klinikë</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Menaxho pacientët, takimet dhe faturat nga një panel i vetëm.
+        </p>
+      </div>
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" type="email" autoComplete="username" className="h-10 px-3" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">Fjalëkalimi</Label>
+          <Input
+            id="password"
+            type="password"
+            className="h-10 px-3"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            minLength={8}
+          />
+        </div>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" className="h-10 w-full" disabled={pending}>
+          {pending ? "Duke hyrë…" : "Hyr"}
+        </Button>
+      </div>
+      <div className="mt-6 rounded-2xl bg-muted/70 p-3">
+        <p className="text-xs font-medium">Llogaritë e demonstrimit</p>
+        <div className="mt-2 space-y-1">
+          {demoAccounts.map((account) => (
+            <button
+              key={account.email}
+              type="button"
+              className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-xs hover:bg-background"
+              onClick={() => setEmail(account.email)}
+            >
+              <span>{account.email}</span>
+              <span className="text-muted-foreground">{account.role}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Fjalëkalimi i demonstrimit jepet veçmas dhe nuk ruhet në kod.
+        </p>
+      </div>
+    </motion.form>
+  );
+}

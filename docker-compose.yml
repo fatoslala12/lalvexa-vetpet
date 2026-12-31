@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vetluna
+      POSTGRES_USER: vetluna
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - vetluna_pg:/var/lib/postgresql/data
+    networks:
+      - vetluna_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetluna -d vetluna"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - vetluna_redis:/data
+    networks:
+      - vetluna_internal
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://vetluna:${POSTGRES_PASSWORD}@postgres:5432/vetluna?schema=public
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: ${SESSION_SECRET}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TZ: Europe/Tirane
+      NODE_ENV: production
+    volumes:
+      - vetluna_storage:/app/storage
+    networks:
+      - vetluna_internal
+    expose:
+      - "3000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${HTTP_PORT:-8088}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - vetluna_certbot:/var/www/certbot
+    networks:
+      - vetluna_internal
+
+volumes:
+  vetluna_pg:
+    name: vetluna_pg
+  vetluna_redis:
+    name: vetluna_redis
+  vetluna_storage:
+    name: vetluna_storage
+  vetluna_certbot:
+    name: vetluna_certbot
+
+networks:
+  vetluna_internal:
+    driver: bridge

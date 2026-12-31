@@ -1,0 +1,397 @@
+import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import bcrypt from "bcryptjs";
+import { PrismaClient, type Species, type Sex } from "../src/generated/prisma/client";
+
+const password = process.env.DEMO_PASSWORD;
+if (!password || password.length < 8) {
+  throw new Error("DEMO_PASSWORD duhet të jetë i vendosur dhe të ketë të paktën 8 karaktere.");
+}
+const demoPassword = password;
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+
+function atTirane(daysFromToday: number, hour: number, minute = 0) {
+  const now = new Date();
+  const ymd = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Tirane",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  const base = new Date(`${ymd}T00:00:00+01:00`);
+  const shifted = new Date(base.getTime() + daysFromToday * 24 * 60 * 60 * 1000);
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Tirane",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(shifted);
+  const hh = String(hour).padStart(2, "0");
+  const mm = String(minute).padStart(2, "0");
+  for (const offset of ["+01:00", "+02:00"]) {
+    const candidate = new Date(`${day}T${hh}:${mm}:00${offset}`);
+    const checkHour = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Tirane",
+      hour: "2-digit",
+      hour12: false,
+    }).format(candidate);
+    const checkDay = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Tirane",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(candidate);
+    if (checkDay === day && checkHour === hh) return candidate;
+  }
+  return new Date(`${day}T${hh}:${mm}:00+01:00`);
+}
+
+async function main() {
+  await prisma.notification.deleteMany();
+  await prisma.invoiceItem.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.visit.deleteMany();
+  await prisma.appointment.deleteMany();
+  await prisma.patient.deleteMany();
+  await prisma.client.deleteMany();
+  await prisma.session.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.clinic.deleteMany();
+
+  const passwordHash = await bcrypt.hash(demoPassword, 12);
+
+  const luna = await prisma.clinic.create({
+    data: {
+      name: "Klinika Veterinare Luna",
+      slug: "luna",
+      city: "Tiranë",
+      address: "Rruga e Kavajës 128",
+      phone: "+355 4 222 1188",
+      email: "kontakt@luna.vet",
+    },
+  });
+
+  const drin = await prisma.clinic.create({
+    data: {
+      name: "Klinika Veterinare Drin",
+      slug: "drin",
+      city: "Shkodër",
+      address: "Rruga Kolë Idromeno 14",
+      phone: "+355 22 400 210",
+      email: "info@drin.vet",
+    },
+  });
+
+  const [owner, vet, nurse, reception] = await Promise.all([
+    prisma.user.create({
+      data: {
+        clinicId: luna.id,
+        email: "elira.hoxha@luna.vet",
+        passwordHash,
+        fullName: "Dr. Elira Hoxha",
+        role: "OWNER",
+        phone: "+355 69 210 4411",
+      },
+    }),
+    prisma.user.create({
+      data: {
+        clinicId: luna.id,
+        email: "arben.kola@luna.vet",
+        passwordHash,
+        fullName: "Dr. Arben Kola",
+        role: "VET",
+        phone: "+355 69 330 2280",
+      },
+    }),
+    prisma.user.create({
+      data: {
+        clinicId: luna.id,
+        email: "mira.shehu@luna.vet",
+        passwordHash,
+        fullName: "Mira Shehu",
+        role: "NURSE",
+      },
+    }),
+    prisma.user.create({
+      data: {
+        clinicId: luna.id,
+        email: "tea.dervishi@luna.vet",
+        passwordHash,
+        fullName: "Tea Dervishi",
+        role: "RECEPTION",
+      },
+    }),
+  ]);
+
+  const drinVet = await prisma.user.create({
+    data: {
+      clinicId: drin.id,
+      email: "bledar.shala@drin.vet",
+      passwordHash,
+      fullName: "Dr. Bledar Shala",
+      role: "VET",
+    },
+  });
+
+  const clientsSeed = [
+    ["Ana Leka", "+355 69 401 2201", "Tiranë"],
+    ["Gentian Meta", "+355 68 220 1190", "Tiranë"],
+    ["Besa Krasniqi", "+355 69 555 0182", "Durrës"],
+    ["Ilir Duka", "+355 67 300 7744", "Tiranë"],
+    ["Mimoza Pasha", "+355 69 812 4400", "Kamëz"],
+    ["Erion Brahimi", "+355 68 901 3321", "Tiranë"],
+    ["Sara Gjoni", "+355 69 118 2765", "Tiranë"],
+    ["Dritan Hysa", "+355 69 640 1908", "Vorë"],
+  ] as const;
+
+  const clients = [];
+  for (const [fullName, phone, city] of clientsSeed) {
+    clients.push(
+      await prisma.client.create({
+        data: {
+          clinicId: luna.id,
+          fullName,
+          phone,
+          city,
+          email: `${fullName.split(" ")[0].toLowerCase()}@email.example`,
+          address: `${city}, Shqipëri`,
+        },
+      }),
+    );
+  }
+
+  const patientsSeed: Array<{
+    client: number;
+    name: string;
+    species: Species;
+    breed: string;
+    sex: Sex;
+    hue: number;
+    status?: "ACTIVE" | "HOSPITALIZED";
+    allergies?: string;
+    weight: number;
+  }> = [
+    { client: 0, name: "Luna", species: "DOG", breed: "Golden Retriever", sex: "FEMALE", hue: 36, weight: 24.2 },
+    { client: 0, name: "Mici", species: "CAT", breed: "European Shorthair", sex: "MALE", hue: 210, weight: 4.1, allergies: "Pulë" },
+    { client: 1, name: "Aron", species: "DOG", breed: "Labrador", sex: "MALE", hue: 28, weight: 31.5 },
+    { client: 1, name: "Pika", species: "RABBIT", breed: "Holland Lop", sex: "FEMALE", hue: 18, weight: 1.8 },
+    { client: 2, name: "Nala", species: "CAT", breed: "Maine Coon", sex: "FEMALE", hue: 160, weight: 5.6 },
+    { client: 3, name: "Reksi", species: "DOG", breed: "Gjerman Shepherd", sex: "MALE", hue: 22, weight: 34.0, status: "HOSPITALIZED" },
+    { client: 3, name: "Zogu", species: "BIRD", breed: "Papagall", sex: "UNKNOWN", hue: 140, weight: 0.4 },
+    { client: 4, name: "Bora", species: "DOG", breed: "Samoyed", sex: "FEMALE", hue: 200, weight: 19.4 },
+    { client: 5, name: "Tigro", species: "CAT", breed: "Bengal", sex: "MALE", hue: 32, weight: 4.8 },
+    { client: 6, name: "Klea", species: "DOG", breed: "Beagle", sex: "FEMALE", hue: 14, weight: 11.2 },
+    { client: 7, name: "Oski", species: "DOG", breed: "Përzier", sex: "MALE", hue: 48, weight: 16.7 },
+    { client: 2, name: "Hana", species: "CAT", breed: "Persian", sex: "FEMALE", hue: 280, weight: 3.9 },
+  ];
+
+  const patients = [];
+  for (const item of patientsSeed) {
+    patients.push(
+      await prisma.patient.create({
+        data: {
+          clinicId: luna.id,
+          clientId: clients[item.client].id,
+          name: item.name,
+          species: item.species,
+          breed: item.breed,
+          sex: item.sex,
+          weightKg: item.weight,
+          status: item.status ?? "ACTIVE",
+          allergies: item.allergies,
+          portraitHue: item.hue,
+          color: item.species === "DOG" ? "E artë" : item.species === "CAT" ? "Gri" : "Natyrale",
+          birthDate: atTirane(-400 - item.hue, 10),
+          microchip: `99100${String(100000 + item.hue).slice(0, 6)}`,
+          notes: "Të dhëna demonstrimi fiktive.",
+        },
+      }),
+    );
+  }
+
+  const drinClient = await prisma.client.create({
+    data: {
+      clinicId: drin.id,
+      fullName: "Luan Marku",
+      phone: "+355 69 700 1100",
+      city: "Shkodër",
+    },
+  });
+  const drinPatient = await prisma.patient.create({
+    data: {
+      clinicId: drin.id,
+      clientId: drinClient.id,
+      name: "Drini",
+      species: "DOG",
+      breed: "Kangal",
+      sex: "MALE",
+      portraitHue: 24,
+      weightKg: 42,
+    },
+  });
+
+  const todaySlots = [
+    [8, 30, 0, "Kontroll rutinë", "Dhoma 1", "COMPLETED"],
+    [9, 15, 2, "Vaksinë kundër tërbimit", "Dhoma 2", "COMPLETED"],
+    [10, 0, 5, "Monitorim pas operacionit", "Stacionari", "IN_PROGRESS"],
+    [11, 0, 4, "Kontroll dermatologjik", "Dhoma 1", "CHECKED_IN"],
+    [12, 30, 8, "Pastrim dentar", "Dhoma 3", "SCHEDULED"],
+    [14, 0, 9, "Vaksinë vjetore", "Dhoma 2", "SCHEDULED"],
+    [15, 30, 10, "Çalim i këmbës së pasme", "Dhoma 1", "SCHEDULED"],
+    [16, 15, 1, "Kontroll alergjie", "Dhoma 2", "SCHEDULED"],
+  ] as const;
+
+  for (const [hour, minute, patientIndex, reason, room, status] of todaySlots) {
+    const startsAt = atTirane(0, hour, minute);
+    const appointment = await prisma.appointment.create({
+      data: {
+        clinicId: luna.id,
+        patientId: patients[patientIndex].id,
+        vetId: hour < 12 ? vet.id : owner.id,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 30 * 60 * 1000),
+        reason,
+        room,
+        status,
+      },
+    });
+    if (status === "COMPLETED") {
+      await prisma.visit.create({
+        data: {
+          clinicId: luna.id,
+          patientId: patients[patientIndex].id,
+          appointmentId: appointment.id,
+          vetId: vet.id,
+          visitedAt: startsAt,
+          complaint: reason,
+          diagnosis: "Gjendje e qëndrueshme",
+          treatment: "Këshillim dhe terapi mbështetëse",
+          weightKg: patients[patientIndex].weightKg,
+        },
+      });
+    }
+  }
+
+  for (let day = 1; day <= 13; day += 1) {
+    const patient = patients[day % patients.length];
+    const startsAt = atTirane(-day, 10 + (day % 4), 0);
+    await prisma.visit.create({
+      data: {
+        clinicId: luna.id,
+        patientId: patient.id,
+        vetId: day % 2 === 0 ? vet.id : owner.id,
+        visitedAt: startsAt,
+        complaint: "Kontroll periodik",
+        diagnosis: "Pa gjetje akute",
+        treatment: "Ndjekje rutinë",
+        weightKg: patient.weightKg,
+      },
+    });
+    await prisma.appointment.create({
+      data: {
+        clinicId: luna.id,
+        patientId: patient.id,
+        vetId: vet.id,
+        startsAt: atTirane(day % 5 === 0 ? 2 : -day, 9, 0),
+        endsAt: atTirane(day % 5 === 0 ? 2 : -day, 9, 30),
+        reason: day % 2 === 0 ? "Vaksinë përforcuese" : "Kontroll",
+        status: day % 5 === 0 ? "SCHEDULED" : "COMPLETED",
+        room: "Dhoma 1",
+      },
+    });
+  }
+
+  const invoiceRows = [
+    { client: 0, patient: 0, days: 0, status: "PAID" as const, items: [["Kontroll klinik", 1, 2500], ["Vaksinë", 1, 1800]] },
+    { client: 1, patient: 2, days: 0, status: "PAID" as const, items: [["Vaksinë kundër tërbimit", 1, 1800]] },
+    { client: 3, patient: 5, days: -1, status: "ISSUED" as const, items: [["Shtrim ditor", 2, 4500], ["Analiza gjaku", 1, 3200]] },
+    { client: 2, patient: 4, days: -2, status: "PAID" as const, items: [["Dermatologji", 1, 3500]] },
+    { client: 4, patient: 7, days: -3, status: "OVERDUE" as const, items: [["Radiografi", 1, 4000]] },
+    { client: 5, patient: 8, days: -4, status: "PAID" as const, items: [["Kontroll", 1, 2500], ["Antiparazitar", 1, 1200]] },
+    { client: 6, patient: 9, days: -6, status: "PAID" as const, items: [["Vaksinë vjetore", 1, 1800]] },
+    { client: 7, patient: 10, days: -8, status: "PAID" as const, items: [["Kontroll ortopedik", 1, 3000]] },
+  ];
+
+  let seq = 1;
+  for (const row of invoiceRows) {
+    const issuedAt = atTirane(row.days, 17, 0);
+    await prisma.invoice.create({
+      data: {
+        clinicId: luna.id,
+        clientId: clients[row.client].id,
+        patientId: patients[row.patient].id,
+        number: `VL-2026-${String(seq).padStart(4, "0")}`,
+        status: row.status,
+        issuedAt,
+        dueAt: atTirane(row.days + 7, 17, 0),
+        paidAt: row.status === "PAID" ? issuedAt : null,
+        items: {
+          create: row.items.map(([description, quantity, unitPrice]) => ({
+            description: String(description),
+            quantity: Number(quantity),
+            unitPrice: Number(unitPrice),
+          })),
+        },
+      },
+    });
+    seq += 1;
+  }
+
+  await prisma.appointment.create({
+    data: {
+      clinicId: drin.id,
+      patientId: drinPatient.id,
+      vetId: drinVet.id,
+      startsAt: atTirane(0, 11, 0),
+      endsAt: atTirane(0, 11, 30),
+      reason: "Kontroll i brendshëm Drin",
+      status: "SCHEDULED",
+    },
+  });
+
+  await prisma.notification.createMany({
+    data: [
+      {
+        clinicId: luna.id,
+        title: "Pacient i shtruar",
+        body: "Reksi është në stacionar dhe pret vizitën e radhës.",
+        href: "/pacientet",
+      },
+      {
+        clinicId: luna.id,
+        userId: reception.id,
+        title: "Faturë e vonuar",
+        body: "Fatura e Mimoza Pashës ka kaluar afatin.",
+        href: "/faturat",
+      },
+      {
+        clinicId: luna.id,
+        title: "Vaksina të javës",
+        body: "Ka takime vaksinimi të planifikuara në 14 ditët e ardhshme.",
+        href: "/takimet",
+      },
+      {
+        clinicId: luna.id,
+        userId: nurse.id,
+        title: "Stoku i materialeve",
+        body: "Kontrollo materialet e dhomës 2 para turnit të pasdites.",
+        href: "/paneli",
+      },
+    ],
+  });
+
+  console.log("Seed i përfunduar për Klinika Luna dhe Klinika Drin.");
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+    await pool.end();
+  });
