@@ -19,6 +19,7 @@ export const RESOURCES = [
   "pharmacy",
   "audit",
   "sessions",
+  "tasks",
 ] as const;
 export type Resource = (typeof RESOURCES)[number];
 
@@ -53,6 +54,7 @@ const matrix: Record<Role, Matrix> = {
     pharmacy: ALL,
     audit: ["VIEW", "EXPORT"],
     sessions: ALL,
+    tasks: ALL,
   },
   CLINIC_DIRECTOR: {
     clinic_settings: ["VIEW", "UPDATE"],
@@ -68,6 +70,7 @@ const matrix: Record<Role, Matrix> = {
     pharmacy: OPS,
     audit: ["VIEW"],
     sessions: ["VIEW", "MANAGE"],
+    tasks: ALL,
   },
   VET: {
     patients: WRITE,
@@ -78,6 +81,7 @@ const matrix: Record<Role, Matrix> = {
     reports: READ,
     lab: ["VIEW", "CREATE"],
     sessions: ["VIEW", "MANAGE"],
+    tasks: WRITE,
   },
   VET_ASSISTANT: {
     patients: ["VIEW", "UPDATE"],
@@ -86,6 +90,7 @@ const matrix: Record<Role, Matrix> = {
     clinical_records: ["VIEW", "CREATE"],
     lab: READ,
     sessions: ["VIEW", "MANAGE"],
+    tasks: WRITE,
   },
   RECEPTION: {
     patients: WRITE,
@@ -93,23 +98,27 @@ const matrix: Record<Role, Matrix> = {
     appointments: ["VIEW", "CREATE", "UPDATE", "ARCHIVE"],
     invoices: READ,
     sessions: ["VIEW", "MANAGE"],
+    tasks: WRITE,
   },
   LAB_TECH: {
     patients: READ,
     clinical_records: READ,
     lab: WRITE,
     sessions: ["VIEW", "MANAGE"],
+    tasks: WRITE,
   },
   PHARMACIST: {
     pharmacy: ALL,
     invoices: READ,
     sessions: ["VIEW", "MANAGE"],
+    tasks: WRITE,
   },
   FINANCE: {
     clients: READ,
     invoices: ALL,
     reports: ["VIEW", "EXPORT"],
     sessions: ["VIEW", "MANAGE"],
+    tasks: WRITE,
   },
   PET_OWNER: {
     patients: READ,
@@ -165,4 +174,5 @@ export const resourceLabel: Record<Resource, string> = {
   pharmacy: "Farmacia",
   audit: "Regjistri i auditimit",
   sessions: "Sesionet",
+  tasks: "Detyrat",
 };

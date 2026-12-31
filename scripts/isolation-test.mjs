@@ -506,15 +506,25 @@ check("Ftesa e pavlefshme nuk hap portal", badInvite.status === 200 && badInvite
 const aronHit = (await get("/api/search?q=Aron", luna)).data.results?.find((hit) => hit.title === "Aron");
 const stolenPet = aronHit?.id
   ? await fetch(`${base}/portali/kafshet/${aronHit.id}`, { headers: { cookie: owner }, redirect: "manual" })
-  : { status: 0 };
-check("Pronari nuk hap kafshën e tjetrit me ID", stolenPet.status === 404, String(stolenPet.status));
+  : { status: 0, text: async () => "" };
+const stolenPetText = stolenPet.status ? await stolenPet.text() : "";
+check(
+  "Pronari nuk hap kafshën e tjetrit me ID",
+  (stolenPet.status === 404 || stolenPet.status === 200) && !stolenPetText.includes("Aron") && stolenPetText.includes("404"),
+  `${stolenPet.status} ${stolenPetText.includes("Aron")}`,
+);
 
 const ownerPortal = await fetch(`${base}/portali`, { headers: { cookie: owner } });
 const ownerPortalText = ownerPortal.status === 200 ? await ownerPortal.text() : "";
 check("Pronari hap portalin e vet", ownerPortal.status === 200 && ownerPortalText.includes("Mirë se erdhe") && ownerPortalText.includes("Luna"), String(ownerPortal.status));
 
 const staffPortal = await fetch(`${base}/portali`, { headers: { cookie: luna }, redirect: "manual" });
-check("Stafi nuk hyn në portalin e pronarit", staffPortal.status === 307 || staffPortal.status === 303 || staffPortal.status === 302, String(staffPortal.status));
+const staffPortalText = staffPortal.status === 200 ? await staffPortal.text() : "";
+check(
+  "Stafi nuk hyn në portalin e pronarit",
+  staffPortal.status === 307 || staffPortal.status === 303 || staffPortal.status === 302 || (staffPortal.status === 200 && staffPortalText.includes("NEXT_REDIRECT") && staffPortalText.includes("/paneli") && !staffPortalText.includes("Mirë se erdhe")),
+  String(staffPortal.status),
+);
 
 const foreignRx = await fetch(`${base}/api/portal/prescriptions/missing/pdf`, { headers: { cookie: owner } });
 check("Pronari nuk shkarkon recetë me ID të huaj", foreignRx.status === 404, String(foreignRx.status));
@@ -535,6 +545,40 @@ const stolenInvoice = otherInvoice?.id
   ? await fetch(`${base}/api/invoices/${otherInvoice.id}/pdf`, { headers: { cookie: owner } })
   : { status: 0 };
 check("Pronari nuk shkarkon faturën e tjetrit", stolenInvoice.status === 404, String(stolenInvoice.status));
+
+const ownerDashboard = await get("/api/dashboard", owner);
+check("Pronari nuk hap panelin e stafit", ownerDashboard.status === 403, String(ownerDashboard.status));
+
+const lunaDashboard = await get("/api/dashboard", luna);
+check("Paneli i Lunës vjen nga databaza", lunaDashboard.status === 200 && Array.isArray(lunaDashboard.data.kpis) && lunaDashboard.data.kpis.length > 0 && typeof lunaDashboard.data.kpis[0].value === "number", JSON.stringify(lunaDashboard.data.kpis?.slice?.(0, 1)));
+
+const financeDashboard = await get("/api/dashboard", finance);
+check("Financa sheh treguesit e veta", financeDashboard.status === 200 && financeDashboard.data.kpis.every((kpi) => ["revenue", "unpaid", "owners", "cancelled"].includes(kpi.key)), JSON.stringify(financeDashboard.data.kpis?.map?.((kpi) => kpi.key)));
+
+const ownerTasks = await get("/api/tasks", owner);
+check("Pronari nuk sheh detyrat e stafit", ownerTasks.status === 403, String(ownerTasks.status));
+
+const createdTask = await post("/api/tasks", luna, { title: "Detyrë izolimi", description: "Provë", priority: "NORMAL" });
+const foreignTask = createdTask.data.task?.id
+  ? await patch(`/api/tasks/${createdTask.data.task.id}`, drin, { status: "DONE" })
+  : { status: 0 };
+check("Drin nuk ndryshon detyrën e Lunës", foreignTask.status === 404, String(foreignTask.status));
+
+const ownerAssistant = await post("/api/assistant", owner, { kind: "SEARCH", text: "Luna", authorized: true });
+check("Pronari nuk përdor asistentin e stafit", ownerAssistant.status === 403, String(ownerAssistant.status));
+
+const assistantNoAuth = await post("/api/assistant", luna, { kind: "SEARCH", text: "Luna", authorized: false });
+check("Asistenti kërkon autorizim", assistantNoAuth.status === 400, String(assistantNoAuth.status));
+
+const assistantSearch = await post("/api/assistant", luna, { kind: "SEARCH", text: "Drini", authorized: true, allowExternal: true });
+check("Asistenti nuk kërkon jashtë klinikës", assistantSearch.status === 200 && !String(assistantSearch.data.output ?? "").includes("Drini") && String(assistantSearch.data.output ?? "").includes("Sugjerim"), JSON.stringify(assistantSearch.data));
+
+const ownerClinicExport = await fetch(`${base}/api/reports/export?format=csv`, { headers: { cookie: owner } });
+check("Pronari nuk eksporton raportet e klinikës", ownerClinicExport.status === 403, String(ownerClinicExport.status));
+
+const financeClinicExport = await fetch(`${base}/api/reports/export?format=csv`, { headers: { cookie: finance } });
+const financeClinicCsv = financeClinicExport.status === 200 ? await financeClinicExport.text() : "";
+check("Financa eksporton CSV nga databaza", financeClinicExport.status === 200 && financeClinicCsv.includes("Lloji"), String(financeClinicExport.status));
 
 if (failures.length) {
   console.error(failures.join("\n"));

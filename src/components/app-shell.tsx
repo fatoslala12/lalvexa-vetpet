@@ -45,6 +45,9 @@ import { cn } from "cn";
 
 const nav = [
   { href: "/paneli", label: "Paneli", icon: LayoutDashboard },
+  { href: "/njoftimet", label: "Njoftimet", icon: Bell },
+  { href: "/detyrat", label: "Detyrat", icon: FileText },
+  { href: "/asistenti", label: "Asistenti", icon: Search },
   { href: "/takimet", label: "Kalendari", icon: CalendarDays },
   { href: "/pritja", label: "Salla e pritjes", icon: Clock3 },
   { href: "/pacientet", label: "Kafshët", icon: PawPrint },
@@ -247,9 +250,12 @@ export function AppShell({
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-sm font-medium">Njoftimet</p>
-                    <button type="button" className="text-xs text-primary" onClick={markRead}>
-                      Shëno të lexuara
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <Link href="/njoftimet" className="text-xs text-primary" onClick={() => setNoticeOpen(false)}>Hap qendrën</Link>
+                      <button type="button" className="text-xs text-primary" onClick={markRead}>
+                        Shëno të lexuara
+                      </button>
+                    </div>
                   </div>
                   <div className="max-h-80 space-y-2 overflow-auto">
                     {notices.length === 0 && <p className="px-1 py-6 text-center text-sm text-muted-foreground">Nuk ke njoftime të reja.</p>}

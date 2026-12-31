@@ -50,6 +50,10 @@ function atTirane(daysFromToday: number, hour: number, minute = 0) {
 }
 
 async function main() {
+  await prisma.aiDraft.deleteMany();
+  await prisma.taskEvent.deleteMany();
+  await prisma.taskComment.deleteMany();
+  await prisma.staffTask.deleteMany();
   await prisma.medicalRecordVersion.deleteMany();
   await prisma.medicalRecord.deleteMany();
   await prisma.weightEntry.deleteMany();
@@ -566,7 +570,9 @@ async function main() {
         clinicId: luna.id,
         title: "Pacient i shtruar",
         body: "Reksi është në stacionar dhe pret vizitën e radhës.",
-        href: "/pacientet",
+        href: "/hospitalizimi",
+        priority: "HIGH",
+        category: "Klinike",
       },
       {
         clinicId: luna.id,
@@ -574,21 +580,58 @@ async function main() {
         title: "Faturë e vonuar",
         body: "Fatura e Mimoza Pashës ka kaluar afatin.",
         href: "/faturat",
+        priority: "URGENT",
+        category: "Financa",
       },
       {
         clinicId: luna.id,
         title: "Vaksina të javës",
         body: "Ka takime vaksinimi të planifikuara në 14 ditët e ardhshme.",
-        href: "/takimet",
+        href: "/vaksinat",
+        priority: "NORMAL",
+        category: "Takime",
       },
       {
         clinicId: luna.id,
         userId: nurse.id,
         title: "Stoku i materialeve",
         body: "Kontrollo materialet e dhomës 2 para turnit të pasdites.",
-        href: "/paneli",
+        href: "/farmacia",
+        priority: "HIGH",
+        category: "Magazinë",
       },
     ],
+  });
+
+  await prisma.staffTask.create({
+    data: {
+      clinicId: luna.id,
+      title: "Kontrollo raportin e Reksit",
+      description: "Veterineri duhet të rishikojë shënimet para daljes.",
+      priority: "HIGH",
+      dueAt: atTirane(0, 16, 0),
+      assigneeId: vet.id,
+      createdById: owner.id,
+      events: { create: { actorId: owner.id, action: "CREATE", detail: "Detyra u krijua." } },
+    },
+  });
+  await prisma.staffTask.create({
+    data: {
+      clinicId: luna.id,
+      title: "Përgatit barnat e turnit",
+      description: "Detyrë ekipi për farmacinë dhe recepsionin.",
+      status: "IN_PROGRESS",
+      priority: "NORMAL",
+      team: true,
+      createdById: owner.id,
+      comments: { create: { authorId: nurse.id, body: "Loti i parë është kontrolluar." } },
+      events: {
+        create: [
+          { actorId: owner.id, action: "CREATE", detail: "Detyra u krijua." },
+          { actorId: nurse.id, action: "STATUS", detail: "TODO → IN_PROGRESS" },
+        ],
+      },
+    },
   });
 
   await prisma.user.createMany({

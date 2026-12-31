@@ -21,6 +21,7 @@ const schema = z.object({
   bookingAutoConfirm: z.boolean().optional(),
   notifyPush: z.boolean().optional(),
   whatsappEnabled: z.boolean().optional(),
+  aiEnabled: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -77,6 +78,7 @@ export async function PATCH(request: Request) {
       bookingAutoConfirm: parsed.data.bookingAutoConfirm,
       notifyPush: parsed.data.notifyPush,
       whatsappEnabled: parsed.data.whatsappEnabled,
+      aiEnabled: parsed.data.aiEnabled,
     },
   });
   await writeAudit({

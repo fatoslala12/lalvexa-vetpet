@@ -23,6 +23,7 @@ type ClinicForm = {
   bookingAutoConfirm: boolean;
   notifyPush: boolean;
   whatsappEnabled: boolean;
+  aiEnabled: boolean;
   slug: string;
 };
 
@@ -119,6 +120,10 @@ export function ClinicSettingsForm({ clinic, canEdit }: { clinic: ClinicForm; ca
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={form.whatsappEnabled} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, whatsappEnabled: event.target.checked }))} />
           Përgatit njoftime WhatsApp
+        </label>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={form.aiEnabled} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, aiEnabled: event.target.checked }))} />
+          Lejo asistentin të dërgojë të dhëna te ofruesi i konfiguruar, vetëm me autorizim për çdo kërkesë
         </label>
         <p className="text-sm text-muted-foreground md:col-span-2">Faqja publike: /rezervo/{form.slug}</p>
         {canEdit && <Button type="submit" className="md:col-span-2">Ruaj konfigurimin</Button>}

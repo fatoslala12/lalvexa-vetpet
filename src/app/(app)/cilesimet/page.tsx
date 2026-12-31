@@ -92,6 +92,7 @@ async function SettingsBody() {
               bookingAutoConfirm: clinic.bookingAutoConfirm,
               notifyPush: clinic.notifyPush,
               whatsappEnabled: clinic.whatsappEnabled,
+              aiEnabled: clinic.aiEnabled,
               slug: clinic.slug,
             }}
           />

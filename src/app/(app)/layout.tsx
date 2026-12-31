@@ -7,7 +7,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 async function AuthedShell({ children }: { children: React.ReactNode }) {
   const user = await requireClinicUser();
   const allowed = [
-    userCan(user, "appointments", "VIEW") || userCan(user, "reports", "VIEW") ? "/paneli" : null,
+    "/paneli",
+    "/njoftimet",
+    userCan(user, "tasks", "VIEW") ? "/detyrat" : null,
+    userCan(user, "patients", "VIEW") || userCan(user, "clinical_records", "VIEW") ? "/asistenti" : null,
     userCan(user, "appointments", "VIEW") ? "/takimet" : null,
     userCan(user, "appointments", "VIEW") ? "/pritja" : null,
     userCan(user, "patients", "VIEW") ? "/pacientet" : null,

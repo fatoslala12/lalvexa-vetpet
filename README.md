@@ -12,7 +12,11 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 
 - Hyrje me sesion të sigurt dhe role stafi
 - Izolim i të dhënave sipas klinikës
-- Panel me tregues, grafikë dhe axhendën e ditës
+- Panel sipas rolit me tregues nga databaza dhe grafikë krahasues
+- Qendër njoftimesh me prioritet, filtra dhe lidhje te rekordi
+- Detyra individuale dhe ekipi, Kanban, afate, komente dhe historik
+- Asistent që jep vetëm sugjerime dhe nuk dërgon të dhëna pa konfigurim e autorizim
+- Raporte CSV, Excel dhe PDF me filtra dhe krahasim periudhash
 - Pacientë, klientë, takime dhe fatura nga PostgreSQL
 - Vizitë mjekësore me dokumentim SOAP, draft me ruajtje automatike, finalizim dhe shtesa të dokumentuara
 - Vaccine Center, skema të miratuara nga veterineri, receta me PDF dhe kujdes parandalues
@@ -25,7 +29,7 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Portal i pronarëve, mobile-first dhe PWA, me kartelë, rezervim, receta, fatura, dokumente dhe mesazhe
 - Faqe publike rezervimi për çdo klinikë, ftesë e sigurt dhe njoftime email/push. SMS dhe WhatsApp dërgohen vetëm kur ofruesi zyrtar është i konfiguruar
 - Kartelë elektronike për çdo kafshë, timeline mjekësore, QR publik i kufizuar, import/eksport Excel
-- Kërkim global, Command Palette (`Ctrl+K`), njoftime, temë e çelët dhe e errët
+- Kërkim global, Command Palette (`Ctrl+K`), temë e çelët dhe e errët
 
 ## Kërkesat
 
