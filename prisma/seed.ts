@@ -54,6 +54,18 @@ async function main() {
   await prisma.medicalRecord.deleteMany();
   await prisma.weightEntry.deleteMany();
   await prisma.clinicalDocument.deleteMany();
+  await prisma.labResult.deleteMany();
+  await prisma.labOrder.deleteMany();
+  await prisma.labRange.deleteMany();
+  await prisma.labTest.deleteMany();
+  await prisma.imagingStudy.deleteMany();
+  await prisma.medAdministration.deleteMany();
+  await prisma.hospitalPlan.deleteMany();
+  await prisma.hospitalTask.deleteMany();
+  await prisma.hospitalization.deleteMany();
+  await prisma.cage.deleteMany();
+  await prisma.surgeryMember.deleteMany();
+  await prisma.surgery.deleteMany();
   await prisma.consent.deleteMany();
   await prisma.clinicSpecies.deleteMany();
   await prisma.auditLog.deleteMany();
@@ -302,7 +314,7 @@ async function main() {
   const room1 = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 1", kind: "Kabinet" } });
   const room2 = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 2", kind: "Kabinet" } });
   const room3 = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 3", kind: "Kabinet" } });
-  const station = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Stacionari", kind: "Stacionar" } });
+  const station = await prisma.room.create({ data: { clinicId: luna.id, branchId: lunaBranch.id, name: "Stacionari", kind: "Stacionar", capacity: 6 } });
   await prisma.room.create({ data: { clinicId: luna.id, branchId: blloku.id, name: "Kabineti Blloku", kind: "Kabinet" } });
   await prisma.room.create({ data: { clinicId: drin.id, branchId: drinBranch.id, name: "Kabineti 1", kind: "Kabinet" } });
   const kontroll = await prisma.clinicService.create({ data: { clinicId: luna.id, name: "Kontroll klinik", priceAll: 2500, durationMin: 30 } });
@@ -689,6 +701,58 @@ async function main() {
       status: "DRAFT",
     },
   });
+
+  const cage = await prisma.cage.create({ data: { clinicId: luna.id, roomId: station.id, name: "Kafazi A1", capacity: 2 } });
+  await prisma.cage.create({ data: { clinicId: luna.id, roomId: station.id, name: "Kafazi A2", capacity: 1 } });
+  const surgery = await prisma.surgery.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[1].id,
+      surgeonId: vet.id,
+      roomId: room1.id,
+      procedureName: "Sterilizim",
+      plannedAt: atTirane(1, 11),
+      team: { create: { userId: nurse.id, duty: "Asistent" } },
+    },
+  });
+  const stay = await prisma.hospitalization.create({
+    data: { clinicId: luna.id, patientId: patients[2].id, cageId: cage.id, vetId: vet.id, reason: "Vëzhgim pas trajtimit", status: "TREATMENT" },
+  });
+  await prisma.patient.update({ where: { id: patients[2].id }, data: { status: "HOSPITALIZED" } });
+  await prisma.hospitalTask.create({ data: { clinicId: luna.id, hospitalizationId: stay.id, assigneeId: nurse.id, title: "Kontrollo temperaturën" } });
+  await prisma.hospitalPlan.create({ data: { hospitalizationId: stay.id, medication: "Infuzion", dose: "sipas peshës, e vendosur nga veterineri", schedule: "çdo 8 orë" } });
+  const glucose = await prisma.labTest.create({
+    data: {
+      clinicId: luna.id,
+      name: "Glukoza",
+      category: "BIOCHEMISTRY",
+      unit: "mg/dL",
+      ranges: { create: [{ species: "DOG", low: 70, high: 120 }, { species: "CAT", low: 70, high: 150 }] },
+    },
+  });
+  await prisma.labTest.create({
+    data: { clinicId: luna.id, name: "Hematokriti", category: "HEMATOLOGY", unit: "%", ranges: { create: { species: "DOG", low: 37, high: 55 } } },
+  });
+  await prisma.labOrder.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[0].id,
+      testId: glucose.id,
+      requestedById: vet.id,
+      collectedById: vet.id,
+      approvedById: owner.id,
+      status: "APPROVED",
+      barcode: "LV-DEMO-GLU1",
+      collectedAt: atTirane(-1, 9),
+      resultedAt: atTirane(-1, 11),
+      approvedAt: atTirane(-1, 12),
+      results: { create: { analyte: "Glukoza", value: "96", unit: "mg/dL", refLow: 70, refHigh: 120, flag: "Brenda normës" } },
+    },
+  });
+  await prisma.imagingStudy.create({
+    data: { clinicId: luna.id, patientId: patients[0].id, authorId: vet.id, modality: "RADIOGRAPH", examinedAt: atTirane(-2, 15), report: "Pa gjetje të dukshme në radiografi." },
+  });
+  void surgery;
 
   console.log("Seed i përfunduar për Klinika Luna dhe Klinika Drin.");
 }

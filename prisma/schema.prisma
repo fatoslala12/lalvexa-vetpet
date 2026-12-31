@@ -116,6 +116,45 @@ enum PrescriptionStatus {
   ISSUED
 }
 
+enum SurgeryStatus {
+  PLANNED
+  PREOP
+  IN_PROGRESS
+  RECOVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum HospitalStatus {
+  ADMITTED
+  MONITORING
+  TREATMENT
+  RECOVERY
+  READY_DISCHARGE
+  DISCHARGED
+}
+
+enum LabCategory {
+  HEMATOLOGY
+  BIOCHEMISTRY
+  URINE
+  MICROBIOLOGY
+  CUSTOM
+}
+
+enum LabOrderStatus {
+  REQUESTED
+  COLLECTED
+  RESULTED
+  APPROVED
+  CANCELLED
+}
+
+enum ImagingModality {
+  RADIOGRAPH
+  ULTRASOUND
+}
+
 enum PatientStatus {
   ACTIVE
   HOSPITALIZED
@@ -166,6 +205,12 @@ model Clinic {
   preventives   PreventiveCare[]
   inventory     InventoryItem[]
   charges       VisitCharge[]
+  surgeries     Surgery[]
+  cages         Cage[]
+  hospitalizations Hospitalization[]
+  labTests      LabTest[]
+  labOrders     LabOrder[]
+  imaging       ImagingStudy[]
 }
 
 model Branch {
@@ -195,9 +240,13 @@ model Room {
   kind     String  @default("Kabinet")
   active   Boolean @default(true)
 
+  capacity     Int     @default(1)
+
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
   appointments Appointment[]
+  cages        Cage[]
+  surgeries    Surgery[]
 
   @@index([clinicId])
 }
@@ -278,6 +327,15 @@ model User {
   passwordResets  PasswordReset[]
   loginChallenges LoginChallenge[]
   auditLogs       AuditLog[]
+  surgeries       Surgery[]          @relation("Surgeon")
+  surgeryDuties   SurgeryMember[]
+  hospitalizations Hospitalization[]
+  hospitalTasks   HospitalTask[]
+  administrations MedAdministration[]
+  labRequests     LabOrder[]         @relation("LabRequester")
+  labCollections  LabOrder[]         @relation("LabCollector")
+  labApprovals    LabOrder[]         @relation("LabApprover")
+  imagingStudies  ImagingStudy[]
 
   @@index([clinicId])
   @@index([clientId])
@@ -445,6 +503,10 @@ model Patient {
   vaccinePlans VaccinePlanItem[]
   preventives  PreventiveCare[]
   charges      VisitCharge[]
+  surgeries    Surgery[]
+  hospitalizations Hospitalization[]
+  labOrders    LabOrder[]
+  imaging      ImagingStudy[]
 
   @@index([clinicId])
   @@index([clinicId, name])
@@ -522,8 +584,17 @@ model ClinicalDocument {
   clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   client      Client?      @relation(fields: [clientId], references: [id], onDelete: Cascade)
   patient     Patient?     @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  visit       Visit?       @relation(fields: [visitId], references: [id], onDelete: SetNull)
-  vaccination Vaccination? @relation(fields: [vaccinationId], references: [id], onDelete: SetNull)
+  surgeryId         String?
+  hospitalizationId String?
+  labOrderId        String?
+  imagingStudyId    String?
+
+  visit           Visit?           @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  vaccination     Vaccination?     @relation(fields: [vaccinationId], references: [id], onDelete: SetNull)
+  surgery         Surgery?         @relation(fields: [surgeryId], references: [id], onDelete: SetNull)
+  hospitalization Hospitalization? @relation(fields: [hospitalizationId], references: [id], onDelete: SetNull)
+  labOrder        LabOrder?        @relation(fields: [labOrderId], references: [id], onDelete: SetNull)
+  imagingStudy    ImagingStudy?    @relation(fields: [imagingStudyId], references: [id], onDelete: SetNull)
 
   @@index([clinicId, patientId])
   @@index([clientId])
@@ -917,4 +988,231 @@ model Notification {
 
   @@index([clinicId, createdAt])
   @@index([userId, readAt])
+}
+
+model Cage {
+  id       String  @id @default(cuid())
+  clinicId String
+  roomId   String?
+  name     String
+  capacity Int     @default(1)
+  active   Boolean @default(true)
+
+  clinic Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  room   Room?             @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  stays  Hospitalization[]
+
+  @@index([clinicId])
+}
+
+model Surgery {
+  id                   String        @id @default(cuid())
+  clinicId             String
+  patientId            String
+  surgeonId            String
+  roomId               String?
+  procedureName        String
+  plannedAt            DateTime
+  status               SurgeryStatus @default(PLANNED)
+  teamNote             String        @default("")
+  preopAssessment      String        @default("")
+  checklistIdentity    Boolean       @default(false)
+  checklistProcedure   Boolean       @default(false)
+  checklistConsent     Boolean       @default(false)
+  checklistAnesthesia  Boolean       @default(false)
+  checklistEquipment   Boolean       @default(false)
+  ownerConsentAt       DateTime?
+  ownerConsentName     String?
+  anesthesiaNotes      String        @default("")
+  operativeReport      String        @default("")
+  postopMonitoring     String        @default("")
+  dischargeAdvice      String        @default("")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  surgeon   User              @relation("Surgeon", fields: [surgeonId], references: [id])
+  room      Room?             @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  team      SurgeryMember[]
+  documents ClinicalDocument[]
+
+  @@index([clinicId, plannedAt])
+  @@index([patientId])
+}
+
+model SurgeryMember {
+  id        String @id @default(cuid())
+  surgeryId String
+  userId    String
+  duty      String
+
+  surgery Surgery @relation(fields: [surgeryId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([surgeryId])
+}
+
+model Hospitalization {
+  id           String         @id @default(cuid())
+  clinicId     String
+  patientId    String
+  cageId       String?
+  vetId        String
+  status       HospitalStatus @default(ADMITTED)
+  reason       String
+  admittedAt   DateTime       @default(now())
+  dischargedAt DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  clinic          Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient         Patient             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  cage            Cage?               @relation(fields: [cageId], references: [id], onDelete: SetNull)
+  vet             User                @relation(fields: [vetId], references: [id])
+  tasks           HospitalTask[]
+  plans           HospitalPlan[]
+  administrations MedAdministration[]
+  documents       ClinicalDocument[]
+
+  @@index([clinicId, status])
+  @@index([patientId])
+}
+
+model HospitalTask {
+  id                String    @id @default(cuid())
+  clinicId          String
+  hospitalizationId String
+  assigneeId        String?
+  title             String
+  dueAt             DateTime?
+  doneAt            DateTime?
+
+  stay     Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+  assignee User?           @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([hospitalizationId])
+}
+
+model HospitalPlan {
+  id                String @id @default(cuid())
+  hospitalizationId String
+  medication        String
+  dose              String
+  schedule          String
+  notes             String @default("")
+
+  stay            Hospitalization     @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+  administrations MedAdministration[]
+
+  @@index([hospitalizationId])
+}
+
+model MedAdministration {
+  id                String   @id @default(cuid())
+  clinicId          String
+  hospitalizationId String
+  planId            String?
+  medication        String
+  quantity          Decimal  @db.Decimal(12, 2)
+  unit              String
+  administeredAt    DateTime
+  administeredById  String
+
+  stay  Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+  plan  HospitalPlan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+  staff User            @relation(fields: [administeredById], references: [id])
+
+  @@index([hospitalizationId, administeredAt])
+}
+
+model LabTest {
+  id       String      @id @default(cuid())
+  clinicId String
+  name     String
+  category LabCategory
+  unit     String
+  active   Boolean     @default(true)
+
+  clinic Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  ranges LabRange[]
+  orders LabOrder[]
+
+  @@index([clinicId, category])
+}
+
+model LabRange {
+  id      String  @id @default(cuid())
+  testId  String
+  species Species
+  low     Decimal? @db.Decimal(12, 3)
+  high    Decimal? @db.Decimal(12, 3)
+  text    String?
+
+  test LabTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@unique([testId, species])
+}
+
+model LabOrder {
+  id            String         @id @default(cuid())
+  clinicId      String
+  patientId     String
+  testId        String
+  requestedById String
+  collectedById String?
+  approvedById  String?
+  status        LabOrderStatus @default(REQUESTED)
+  barcode       String?        @unique
+  collectedAt   DateTime?
+  resultedAt    DateTime?
+  approvedAt    DateTime?
+  createdAt     DateTime       @default(now())
+
+  clinic      Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient     Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  test        LabTest            @relation(fields: [testId], references: [id])
+  requestedBy User               @relation("LabRequester", fields: [requestedById], references: [id])
+  collectedBy User?              @relation("LabCollector", fields: [collectedById], references: [id], onDelete: SetNull)
+  approvedBy  User?              @relation("LabApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  results     LabResult[]
+  documents   ClinicalDocument[]
+
+  @@index([clinicId, status])
+  @@index([patientId, createdAt])
+}
+
+model LabResult {
+  id      String   @id @default(cuid())
+  orderId String
+  analyte String
+  value   String
+  unit    String
+  refLow  Decimal? @db.Decimal(12, 3)
+  refHigh Decimal? @db.Decimal(12, 3)
+  flag    String?
+
+  order LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model ImagingStudy {
+  id         String          @id @default(cuid())
+  clinicId   String
+  patientId  String
+  authorId   String
+  modality   ImagingModality
+  examinedAt DateTime
+  report     String          @default("")
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  clinic    Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient   Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  author    User               @relation(fields: [authorId], references: [id])
+  documents ClinicalDocument[]
+
+  @@index([clinicId, examinedAt])
+  @@index([patientId])
 }

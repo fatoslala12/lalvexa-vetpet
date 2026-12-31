@@ -16,6 +16,7 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Pacientë, klientë, takime dhe fatura nga PostgreSQL
 - Vizitë mjekësore me dokumentim SOAP, draft me ruajtje automatike, finalizim dhe shtesa të dokumentuara
 - Vaccine Center, skema të miratuara nga veterineri, receta me PDF dhe kujdes parandalues
+- Kirurgji, tabelë hospitalizimi, laborator me barkod e PDF, radiografi dhe ekografi
 - Kalendar ditor, javor, mujor, listë dhe sipas veterinerit, kabinetit e degës
 - Sallë pritjeje për recepsionin dhe monitor publik pa të dhëna të pronarit
 - Pronarë me kontakt alternativ, preferenca komunikimi, pëlqime dhe dokumente

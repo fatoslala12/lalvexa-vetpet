@@ -76,7 +76,7 @@ const matrix: Record<Role, Matrix> = {
     clinical_records: WRITE,
     invoices: READ,
     reports: READ,
-    lab: READ,
+    lab: ["VIEW", "CREATE"],
     sessions: ["VIEW", "MANAGE"],
   },
   VET_ASSISTANT: {

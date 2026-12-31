@@ -245,6 +245,122 @@ if (clinicalPatientId) {
 const unapprovedPlan = await post("/api/vaccine-plans", vet, { patientId: clinicalPatientId, protocolId: "missing" });
 check("Plani i vaksinimit nuk gjenerohet pa skemë", unapprovedPlan.status === 404 || unapprovedPlan.status === 400, String(unapprovedPlan.status));
 
+const ownerHospital = await post("/api/hospitalizations", owner, { patientId: clinicalPatientId, reason: "Provë pronari" });
+check("Pronari nuk pranon kafshë në stacionar", ownerHospital.status === 403, String(ownerHospital.status));
+
+const labTech = await login("lab.luna@luna.vet");
+const labStay = await post("/api/hospitalizations", labTech, { patientId: clinicalPatientId, reason: "Provë laboratori" });
+check("Laboratori nuk pranon hospitalizim", labStay.status === 403, String(labStay.status));
+
+async function patch(path, cookie, body) {
+  const response = await fetch(`${base}${path}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", cookie, "Sec-Fetch-Site": "same-origin" },
+    body: JSON.stringify(body ?? {}),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { status: response.status, data };
+}
+
+if (clinicalPatientId) {
+  const incomplete = await post("/api/surgeries", vet, {
+    patientId: clinicalPatientId,
+    procedureName: "Provë",
+    plannedAt: new Date().toISOString(),
+  });
+  check("Kirurgjia pa kirurg refuzohet", incomplete.status === 400, String(incomplete.status));
+
+  const clinic = await get("/api/clinic", luna);
+  const surgeonId = clinic.data.clinic?.users?.find((item) => item.email === "arben.kola@luna.vet")?.id;
+  const surgery = await post("/api/surgeries", vet, {
+    patientId: clinicalPatientId,
+    surgeonId,
+    procedureName: "Sterilizim prove",
+    plannedAt: new Date().toISOString(),
+  });
+  check("Veterineri planifikon ndërhyrjen", surgery.status === 200 && surgery.data.surgery?.id, JSON.stringify(surgery.data).slice(0, 140));
+  const surgeryId = surgery.data.surgery?.id;
+  if (surgeryId) {
+    const early = await patch(`/api/surgeries/${surgeryId}`, vet, { status: "IN_PROGRESS" });
+    check("Ndërhyrja nuk nis pa checklist dhe pëlqim", early.status === 409, String(early.status));
+    const cross = await patch(`/api/surgeries/${surgeryId}`, drin, { operativeReport: "Hack" });
+    check("Drin nuk ndryshon kirurgjinë e Lunës", cross.status === 404, String(cross.status));
+    const started = await patch(`/api/surgeries/${surgeryId}`, vet, {
+      status: "IN_PROGRESS",
+      checklistIdentity: true,
+      checklistProcedure: true,
+      checklistConsent: true,
+      checklistAnesthesia: true,
+      checklistEquipment: true,
+      ownerConsentName: "Ana Leka",
+      preopAssessment: "Kafsha e qëndrueshme.",
+      anesthesiaNotes: "Protokoll i shkruar nga veterineri.",
+    });
+    check("Kirurgu nis ndërhyrjen pas checklist-it", started.status === 200 && started.data.surgery?.status === "IN_PROGRESS", JSON.stringify(started.data).slice(0, 140));
+  }
+
+  const cage = await post("/api/cages", luna, { name: "Kafaz prove", capacity: 1 });
+  check("Administratori shton kafaz", cage.status === 200 && cage.data.cage?.id, JSON.stringify(cage.data).slice(0, 120));
+  const cageId = cage.data.cage?.id;
+  const admit = await post("/api/hospitalizations", vet, { patientId: clinicalPatientId, cageId, reason: "Vëzhgim prove" });
+  check("Veterineri pranon kafshën në stacionar", admit.status === 200 && admit.data.stay?.id, JSON.stringify(admit.data).slice(0, 140));
+  const stayId = admit.data.stay?.id;
+  if (stayId) {
+    const otherPatient = (await get("/api/search?q=Nala", luna)).data.results?.find((hit) => hit.type === "Pacient")?.id;
+    if (otherPatient && cageId) {
+      const full = await post("/api/hospitalizations", vet, { patientId: otherPatient, cageId, reason: "Kapacitet prove" });
+      check("Kafazi i plotë refuzon pranim tjetër", full.status === 409, String(full.status));
+    }
+    const dose = await post(`/api/hospitalizations/${stayId}/care`, vet, {
+      kind: "administration",
+      medication: "Infuzion",
+      quantity: 12,
+      unit: "ml",
+    });
+    check("Administrimi ruan personin, sasinë dhe kohën", dose.status === 200 && dose.data.administration?.administeredById && dose.data.administration?.quantity && dose.data.administration?.administeredAt, JSON.stringify(dose.data).slice(0, 180));
+    const moved = await patch(`/api/hospitalizations/${stayId}`, vet, { status: "MONITORING" });
+    check("Tabela e hospitalizimit lëviz kartën", moved.status === 200 && moved.data.stay?.status === "MONITORING", JSON.stringify(moved.data).slice(0, 120));
+    const crossStayPatch = await patch(`/api/hospitalizations/${stayId}`, drin, { status: "DISCHARGED" });
+    check("Drin nuk lëviz hospitalizimin e Lunës", crossStayPatch.status === 404, String(crossStayPatch.status));
+  }
+
+  const test = await post("/api/lab/tests", labTech, { name: "Urea prove", category: "BIOCHEMISTRY", unit: "mg/dL", species: "DOG", low: 10, high: 40 });
+  check("Laboratori konfiguron analizë", test.status === 200 && test.data.test?.id, JSON.stringify(test.data).slice(0, 120));
+  const order = await post("/api/lab/orders", vet, { patientId: clinicalPatientId, testId: test.data.test?.id });
+  check("Veterineri kërkon analizë", order.status === 200 && order.data.order?.id, JSON.stringify(order.data).slice(0, 120));
+  const orderId = order.data.order?.id;
+  if (orderId) {
+    const collected = await patch(`/api/lab/orders/${orderId}`, labTech, { action: "collect" });
+    check("Mostra merr barkod", collected.status === 200 && String(collected.data.order?.barcode ?? "").startsWith("LV-"), JSON.stringify(collected.data).slice(0, 140));
+    const resulted = await patch(`/api/lab/orders/${orderId}`, labTech, { action: "result", results: [{ analyte: "Urea", value: "55", unit: "mg/dL" }] });
+    check("Rezultati merr flamurin sipas species", resulted.status === 200 && resulted.data.order?.results?.[0]?.flag === "E lartë", JSON.stringify(resulted.data).slice(0, 180));
+    const labApprove = await patch(`/api/lab/orders/${orderId}`, labTech, { action: "approve" });
+    check("Laboranti nuk miraton rezultatin", labApprove.status === 403, String(labApprove.status));
+    const approved = await patch(`/api/lab/orders/${orderId}`, luna, { action: "approve" });
+    check("Personeli i autorizuar miraton rezultatin", approved.status === 200 && approved.data.order?.status === "APPROVED", JSON.stringify(approved.data).slice(0, 140));
+    const pdf = await fetch(`${base}/api/lab/orders/${orderId}/pdf`, { headers: { cookie: luna } });
+    check("PDF e laboratorit lëshohet pas miratimit", pdf.status === 200 && (pdf.headers.get("content-type") ?? "").includes("pdf"), String(pdf.status));
+    const ownerPdf = await fetch(`${base}/api/lab/orders/${orderId}/pdf`, { headers: { cookie: owner } });
+    check("Pronari nuk shkarkon PDF e laboratorit", ownerPdf.status === 403, String(ownerPdf.status));
+    const drinPdf = await fetch(`${base}/api/lab/orders/${orderId}/pdf`, { headers: { cookie: drin } });
+    check("Drin nuk shkarkon PDF e Lunës", drinPdf.status === 404, String(drinPdf.status));
+    const locked = await patch(`/api/lab/orders/${orderId}`, labTech, { action: "result", results: [{ analyte: "Urea", value: "12", unit: "mg/dL" }] });
+    check("Rezultati i miratuar nuk ndryshohet", locked.status === 409, String(locked.status));
+  }
+
+  const imaging = await post("/api/imaging", vet, {
+    patientId: clinicalPatientId,
+    modality: "ULTRASOUND",
+    examinedAt: new Date().toISOString(),
+    report: "Raport i shkruar nga veterineri.",
+  });
+  check("Veterineri ruan ekografinë", imaging.status === 200 && imaging.data.study?.id, JSON.stringify(imaging.data).slice(0, 140));
+  if (imaging.data.study?.id) {
+    const crossImage = await patch(`/api/imaging/${imaging.data.study.id}`, drin, { report: "Hack" });
+    check("Drin nuk ndryshon imazherinë e Lunës", crossImage.status === 404, String(crossImage.status));
+  }
+}
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

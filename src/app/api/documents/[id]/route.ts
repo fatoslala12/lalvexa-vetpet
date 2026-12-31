@@ -34,6 +34,14 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
   try {
     const bytes = await readStoredFile(document.filePath);
+    await writeAudit({
+      clinicId: user.clinicId,
+      actorId: user.id,
+      action: "VIEW",
+      resource: document.patientId ? "patients" : "clients",
+      resourceId: document.id,
+      meta: { document: true },
+    });
     return new NextResponse(bytes, {
       headers: {
         "Content-Type": document.mimeType,
