@@ -40,7 +40,7 @@ export default function LoginPage() {
         </div>
         <p className="relative text-xs text-slate-400">LalVexa VetPet · Tiranë</p>
       </section>
-      <section className="flex items-center justify-center px-4 py-6">
+      <section className="login-side flex items-center justify-center px-4 py-6">
         <Suspense fallback={<div className="h-80 w-full max-w-md animate-pulse rounded-3xl bg-muted" />}>
           <LoginGate />
         </Suspense>

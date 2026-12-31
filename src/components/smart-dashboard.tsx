@@ -2,9 +2,56 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  Activity,
+  Banknote,
+  CalendarDays,
+  ClipboardList,
+  FlaskConical,
+  Package,
+  PawPrint,
+  Receipt,
+  Syringe,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { formatMoney } from "@/lib/format";
 import { AnimatedValue } from "@/components/animated-value";
 import { BarListChart, CompareChart } from "@/components/dashboard-charts";
+
+const kpiIcon = {
+  visits: Activity,
+  animals: PawPrint,
+  owners: Users,
+  revenue: Banknote,
+  payments: Wallet,
+  unpaid: Receipt,
+  openInvoices: Receipt,
+  expenses: Wallet,
+  cash: Banknote,
+  vaccines: Syringe,
+  expiry: Package,
+  expired: Package,
+  products: Package,
+  lowStock: Package,
+  movements: Package,
+  orders: ClipboardList,
+  upcoming: CalendarDays,
+  waiting: Users,
+  drafts: ClipboardList,
+  labs: FlaskConical,
+  tasks: ClipboardList,
+  capacity: Activity,
+  cancelled: CalendarDays,
+} as const;
+
+const actionLabel: Record<string, string> = {
+  LOGIN: "Hyrje në sistem",
+  LOGIN_FAILED: "Hyrje e dështuar",
+  UPDATE: "Përditësim",
+  CREATE: "Regjistrim",
+  DELETE: "Fshirje",
+};
 
 type DashboardPayload = {
   days: number;
@@ -55,67 +102,70 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
         </div>
       </div>
       <div className="reveal-stagger grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {data.kpis.map((kpi) => {
-          const body = (
-            <>
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{kpi.label}</p>
-              <p className="kpi-value mt-1 text-[1.7rem] leading-none font-semibold tracking-tight"><AnimatedValue value={kpi.value} money={kpi.money} /></p>
-              <p className="mt-1.5 text-xs text-muted-foreground">{kpi.hint}</p>
-              {typeof kpi.previous === "number" && (
-                <p className="mt-1 text-xs text-muted-foreground">Periudha e mëparshme: {kpi.money ? formatMoney(kpi.previous) : kpi.previous}</p>
-              )}
-            </>
-          );
-          return kpi.href ? (
-            <Link key={kpi.key} href={kpi.href} className="surface-card block p-3">{body}</Link>
-          ) : (
-            <div key={kpi.key} className="surface-card p-3">{body}</div>
-          );
-        })}
+        {data.kpis.slice(0, 4).map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className="surface-card p-3">
-          <h2 className="section-title">Axhenda e sotme</h2>
-          <div className="mt-2 space-y-1">
-            {data.agenda.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka takime për sot.</p>}
-            {data.agenda.map((item) => (
-              <Link key={item.id} href={item.href} className="flex items-start justify-between gap-3 rounded-lg px-1 py-1.5 hover:bg-muted">
-                <span>
-                  <span className="block text-sm font-medium">{item.title}</span>
-                  <span className="text-xs text-muted-foreground">{item.detail}</span>
-                </span>
-                <span className="kpi-value text-sm">{item.time}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+      {data.kpis.length > 4 && (
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+          {data.kpis.slice(4).map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
+        </div>
+      )}
+      <div className="grid items-start gap-3 xl:grid-cols-[1.05fr_0.95fr]">
+        <div className="space-y-3">
+          <section className="surface-card p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="section-title">Axhenda e sotme</h2>
+              <Link href="/takimet" className="text-xs text-primary">Hap kalendarin</Link>
+            </div>
+            <div className="mt-2 space-y-1">
+              {data.agenda.length === 0 && (
+                <div className="rounded-xl bg-[#f4f8f8] px-3 py-4">
+                  <p className="text-sm font-medium">Nuk ka takime për sot.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Takimet e reja shfaqen këtu sapo regjistrohen.</p>
+                </div>
+              )}
+              {data.agenda.map((item) => (
+                <Link key={item.id} href={item.href} className="agenda-row">
+                  <span>
+                    <span className="block text-sm font-medium">{item.title}</span>
+                    <span className="text-xs text-muted-foreground">{item.detail}</span>
+                  </span>
+                  <span className="agenda-time">{item.time}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+          {data.drafts.length > 0 && (
+            <section className="surface-card p-3">
+              <h2 className="section-title">Vizitat në përgatitje</h2>
+              <div className="mt-2 grid gap-2">
+                {data.drafts.map((item) => (
+                  <Link key={item.id} href={item.href} className="rounded-xl border px-3 py-2 transition hover:border-primary/40">
+                    <p className="text-sm font-medium">{item.title}</p>
+                    <p className="text-xs text-muted-foreground">{item.detail}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
         <section className="surface-card p-3">
           <h2 className="section-title">Aktiviteti i fundit</h2>
-          <div className="mt-2 space-y-1.5">
+          <div className="mt-2">
             {data.activity.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka veprime të regjistruara në këtë periudhë.</p>}
             {data.activity.map((item) => (
-              <div key={item.id} className="border-l-2 border-primary/30 pl-3">
-                <p className="text-sm font-medium">{item.title}</p>
-                <p className="text-xs text-muted-foreground">{item.detail} · {item.at}</p>
+              <div key={item.id} className="activity-row">
+                <span className="activity-dot" />
+                <span>
+                  <span className="block text-sm font-medium">{actionLabel[item.title] ?? item.title}</span>
+                  <span className="text-xs text-muted-foreground">{item.detail}</span>
+                </span>
+                <span className="text-[11px] text-muted-foreground">{item.at}</span>
               </div>
             ))}
           </div>
         </section>
       </div>
-      {data.drafts.length > 0 && (
-        <section className="surface-card p-3">
-          <h2 className="section-title">Vizitat në përgatitje</h2>
-          <div className="mt-2 grid gap-2 md:grid-cols-2">
-            {data.drafts.map((item) => (
-              <Link key={item.id} href={item.href} className="rounded-lg border px-3 py-2">
-                <p className="text-sm font-medium">{item.title}</p>
-                <p className="text-xs text-muted-foreground">{item.detail}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         {data.visibleCharts.includes("visitsByMonth") && <ChartCard title="Vizitat sipas muajit" rows={data.charts.visitsByMonth} />}
         {data.visibleCharts.includes("revenueByService") && <ChartCard title="Të ardhurat sipas shërbimit" rows={data.charts.revenueByService} money />}
         {data.visibleCharts.includes("species") && <ChartCard title="Shpërndarja sipas llojit" rows={data.charts.species} />}
@@ -130,6 +180,28 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
         </section>
       )}
     </div>
+  );
+}
+
+function KpiCard({ kpi }: { kpi: DashboardPayload["kpis"][number] }) {
+  const Icon = kpiIcon[kpi.key as keyof typeof kpiIcon] ?? Activity;
+  const body = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{kpi.label}</p>
+        <span className="kpi-icon"><Icon className="size-4" /></span>
+      </div>
+      <p className="kpi-value mt-2 text-[1.7rem] leading-none font-semibold tracking-tight"><AnimatedValue value={kpi.value} money={kpi.money} /></p>
+      <p className="mt-1.5 text-xs text-muted-foreground">{kpi.hint}</p>
+      {typeof kpi.previous === "number" && (
+        <p className="mt-1 text-xs text-muted-foreground">Më parë: {kpi.money ? formatMoney(kpi.previous) : kpi.previous}</p>
+      )}
+    </>
+  );
+  return kpi.href ? (
+    <Link href={kpi.href} className="surface-card kpi-card block p-3">{body}</Link>
+  ) : (
+    <div className="surface-card kpi-card p-3">{body}</div>
   );
 }
 

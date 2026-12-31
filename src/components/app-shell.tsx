@@ -304,7 +304,7 @@ export function AppShell({
           if (items.length === 0) return null;
           return (
             <div key={group.title}>
-              {!collapsed && <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{group.title}</p>}
+              {!collapsed && <p className="nav-group px-3 pb-1 text-[11px] font-semibold uppercase">{group.title}</p>}
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -380,18 +380,18 @@ export function AppShell({
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Hap menunë">
               <Menu />
             </Button>
-            <div className="hidden min-w-0 md:block">
+            <div className="hidden min-w-0 max-w-40 2xl:block">
               <p className="truncate text-xs text-muted-foreground">{user.clinicName}{branchId ? ` · ${branches.find((branch) => branch.id === branchId)?.name ?? ""}` : ""}</p>
               <p className="truncate text-sm font-medium">{current?.label ?? "LalVexa VetPet"}</p>
             </div>
             <button type="button" onClick={() => setCommandOpen(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-card/90 px-3 text-sm text-muted-foreground shadow-sm transition hover:border-primary/40">
-              <Search className="size-4" />
+              <Search className="size-4 shrink-0" />
               <span className="truncate">Kërko kafshë, pronar, mikroçip ose faturë…</span>
-              <span className="ml-auto hidden items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] md:inline-flex"><Command className="size-3" /> K</span>
+              <span className="ml-auto hidden items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] lg:inline-flex"><Command className="size-3" /> K</span>
             </button>
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="hidden items-center gap-1.5 2xl:flex">
               {quickActions.map((action) => (
-                <Button key={action.href} variant="outline" size="sm" onClick={() => router.push(action.href)}>
+                <Button key={action.href} variant="outline" size="sm" className="rounded-full" onClick={() => router.push(action.href)}>
                   <Plus className="size-3.5" />
                   {action.label}
                 </Button>
@@ -430,9 +430,9 @@ export function AppShell({
               )}
             </div>
             <div className="relative">
-              <button type="button" className="hidden text-right sm:block" onClick={() => setProfileOpen((value) => !value)}>
-                <p className="text-sm font-medium">{user.fullName}</p>
-                <p className="text-[11px] text-muted-foreground">{roleLabel[user.role]}</p>
+              <button type="button" className="hidden max-w-36 text-right sm:block" onClick={() => setProfileOpen((value) => !value)}>
+                <p className="truncate text-sm font-medium">{user.fullName}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{roleLabel[user.role]}</p>
               </button>
               {profileOpen && (
                 <div className="absolute right-0 mt-2 w-56 rounded-xl border bg-popover p-2 shadow-lg">

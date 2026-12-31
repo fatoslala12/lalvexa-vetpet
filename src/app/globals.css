@@ -130,9 +130,11 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-color: #eef3f7;
     background-image:
-      radial-gradient(900px 420px at 12% -10%, rgb(20 184 166 / 0.16), transparent 55%),
-      radial-gradient(700px 380px at 100% 0%, rgb(19 34 56 / 0.08), transparent 50%);
+      radial-gradient(900px 420px at 12% -10%, rgb(20 184 166 / 0.18), transparent 55%),
+      radial-gradient(700px 380px at 100% 0%, rgb(19 34 56 / 0.08), transparent 50%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 180px);
     background-attachment: fixed;
   }
   html {
@@ -194,6 +196,77 @@ a:active {
   box-shadow: 0 16px 32px rgb(13 118 110 / 0.12);
 }
 
+.kpi-card {
+  min-height: 108px;
+}
+
+.kpi-icon {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.8rem;
+  background: #e7f6f4;
+  color: #0d766e;
+}
+
+.agenda-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 0.9rem;
+  padding: 0.45rem 0.55rem;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.agenda-row:hover {
+  background: #f3faf9;
+  transform: translateX(2px);
+}
+
+.agenda-time {
+  flex: none;
+  border-radius: 999px;
+  background: #132238;
+  color: white;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-row {
+  display: grid;
+  grid-template-columns: 0.7rem 1fr auto;
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.35rem 0;
+}
+
+.activity-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: #14b8a6;
+  box-shadow: 0 0 0 4px rgb(20 184 166 / 0.14);
+}
+
+.data-table tbody tr {
+  transition: background 140ms ease;
+}
+
+.data-table tbody tr:hover {
+  background: #f4fbfa;
+}
+
+.login-side {
+  background:
+    radial-gradient(600px 280px at 80% 0%, rgb(20 184 166 / 0.16), transparent 55%),
+    linear-gradient(180deg, #f7fbfb, #eef3f7);
+}
+
 .dark .surface-card {
   background: linear-gradient(180deg, rgb(17 28 46 / 0.96), var(--card));
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.22);
@@ -214,7 +287,12 @@ a:active {
 
 .app-sidebar .text-muted-foreground,
 .app-sidebar .text-foreground {
-  color: #c5d2e0;
+  color: #d5e0ec;
+}
+
+.app-sidebar .nav-group {
+  color: #8ea3b8;
+  letter-spacing: 0.16em;
 }
 
 .app-sidebar a,

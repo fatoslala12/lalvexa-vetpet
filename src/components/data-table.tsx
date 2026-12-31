@@ -92,9 +92,9 @@ export function DataTable<T extends { id: string }>({
         <p className="rounded-xl border bg-card px-4 py-10 text-center text-sm text-muted-foreground">{empty}</p>
       ) : (
         <>
-          <div className="hidden overflow-auto rounded-xl border bg-card md:block">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="sticky top-0 bg-muted/80 text-xs text-muted-foreground">
+          <div className="hidden overflow-auto rounded-2xl border bg-card shadow-sm md:block">
+            <table className="data-table w-full min-w-[720px] text-left text-sm">
+              <thead className="sticky top-0 bg-[#f4f8f8] text-xs text-muted-foreground">
                 <tr>
                   {visible.map((column) => (
                     <th key={column.key} className="px-3 py-2 font-medium">
