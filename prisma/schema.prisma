@@ -80,6 +80,32 @@ enum AppointmentStatus {
   NO_SHOW
 }
 
+enum BookingRequestStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+}
+
+enum ChangeRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum DeliveryChannel {
+  EMAIL
+  PUSH
+  SMS
+  WHATSAPP
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  SKIPPED
+  FAILED
+}
+
 enum InvoiceStatus {
   DRAFT
   ISSUED
@@ -245,6 +271,10 @@ model Clinic {
   notifyAppointments Boolean  @default(true)
   petShopEnabled     Boolean  @default(false)
   fiscalizationEnabled Boolean @default(false)
+  bookingEnabled     Boolean  @default(true)
+  bookingAutoConfirm Boolean  @default(false)
+  notifyPush         Boolean  @default(true)
+  whatsappEnabled    Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -292,6 +322,11 @@ model Clinic {
   refunds       Refund[]
   expenses      Expense[]
   cashSessions  CashSession[]
+  ownerInvites  OwnerInvite[]
+  bookingRequests BookingRequest[]
+  appointmentChanges AppointmentChange[]
+  ownerMessages OwnerMessage[]
+  deliveries    DeliveryLog[]
 }
 
 model Branch {
@@ -418,6 +453,7 @@ model User {
   passwordResets  PasswordReset[]
   loginChallenges LoginChallenge[]
   auditLogs       AuditLog[]
+  pushSubscriptions PushSubscription[]
   surgeries       Surgery[]          @relation("Surgeon")
   surgeryDuties   SurgeryMember[]
   hospitalizations Hospitalization[]
@@ -540,6 +576,10 @@ model Client {
   users     User[]
   consents  Consent[]
   documents ClinicalDocument[]
+  invites   OwnerInvite[]
+  bookingRequests BookingRequest[]
+  appointmentChanges AppointmentChange[]
+  messages  OwnerMessage[]
 
   @@index([clinicId])
   @@index([clinicId, fullName])
@@ -739,6 +779,7 @@ model Appointment {
   seriesId       String?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
+  changeRequests AppointmentChange[]
 
   clinic  Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
@@ -1687,4 +1728,107 @@ model Expense {
   cashSession CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
 
   @@index([clinicId, spentAt])
+}
+
+model OwnerInvite {
+  id          String    @id @default(cuid())
+  clinicId    String
+  clientId    String
+  email       String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, clientId])
+}
+
+model BookingRequest {
+  id          String               @id @default(cuid())
+  clinicId    String
+  clientId    String?
+  patientId   String?
+  branchId    String?
+  serviceId   String?
+  ownerName   String
+  phone       String
+  email       String?
+  petName     String
+  preferredAt DateTime
+  reason      String
+  status      BookingRequestStatus @default(PENDING)
+  appointmentId String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  clinic Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, status, preferredAt])
+}
+
+model AppointmentChange {
+  id            String              @id @default(cuid())
+  clinicId      String
+  clientId      String
+  appointmentId String
+  requestedAt   DateTime
+  reason        String
+  status        ChangeRequestStatus @default(PENDING)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client      Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+}
+
+model OwnerMessage {
+  id        String    @id @default(cuid())
+  clinicId  String
+  clientId  String
+  authorId  String?
+  fromOwner Boolean
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, clientId, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model DeliveryLog {
+  id        String          @id @default(cuid())
+  clinicId  String
+  userId    String?
+  channel   DeliveryChannel
+  status    DeliveryStatus
+  title     String
+  detail    String
+  createdAt DateTime        @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
 }

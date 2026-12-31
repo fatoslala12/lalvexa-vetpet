@@ -19,6 +19,11 @@ type ClinicForm = {
   notifySms: boolean;
   notifyAppointments: boolean;
   petShopEnabled: boolean;
+  bookingEnabled: boolean;
+  bookingAutoConfirm: boolean;
+  notifyPush: boolean;
+  whatsappEnabled: boolean;
+  slug: string;
 };
 
 export function ClinicSettingsForm({ clinic, canEdit }: { clinic: ClinicForm; canEdit: boolean }) {
@@ -99,6 +104,23 @@ export function ClinicSettingsForm({ clinic, canEdit }: { clinic: ClinicForm; ca
           <input type="checkbox" checked={form.petShopEnabled} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, petShopEnabled: event.target.checked }))} />
           Aktivizo Pet Shop dhe POS
         </label>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={form.bookingEnabled} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, bookingEnabled: event.target.checked }))} />
+          Rezervim publik i hapur
+        </label>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={form.bookingAutoConfirm} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, bookingAutoConfirm: event.target.checked }))} />
+          Konfirmo automatikisht rezervimet e pronarëve të regjistruar
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={form.notifyPush} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, notifyPush: event.target.checked }))} />
+          Njoftime push
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={form.whatsappEnabled} disabled={!canEdit} onChange={(event) => setForm((current) => ({ ...current, whatsappEnabled: event.target.checked }))} />
+          Përgatit njoftime WhatsApp
+        </label>
+        <p className="text-sm text-muted-foreground md:col-span-2">Faqja publike: /rezervo/{form.slug}</p>
         {canEdit && <Button type="submit" className="md:col-span-2">Ruaj konfigurimin</Button>}
       </form>
       {canEdit && (

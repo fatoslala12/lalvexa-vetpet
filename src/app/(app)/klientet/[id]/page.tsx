@@ -10,6 +10,7 @@ import { invoiceTotal } from "@/lib/queries";
 import { PetPortrait } from "@/components/pet-portrait";
 import { AnimalForm } from "@/components/chart-actions";
 import { ConsentForm, DocumentUpload, OwnerForm } from "@/components/owner-actions";
+import { InviteButton, StaffMessageForm } from "@/components/portal-staff";
 import { ensureClinicSpecies } from "@/lib/chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,6 +57,7 @@ async function ClientBody({ params }: { params: Promise<{ id: string }> }) {
       <div>
         <h1 className="text-2xl font-semibold">{client.fullName}</h1>
         <p className="text-sm text-muted-foreground">{client.phone} · {client.email ?? "Pa email"}</p>
+        {userCan(user, "clients", "UPDATE") && <div className="mt-3"><InviteButton clientId={client.id} /></div>}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="border-0 shadow-sm">
@@ -159,6 +161,14 @@ async function ClientBody({ params }: { params: Promise<{ id: string }> }) {
           </CardContent>
         </Card>
       </div>
+      {userCan(user, "clients", "UPDATE") && (
+        <Card className="border-0 shadow-sm">
+          <CardHeader><CardTitle>Mesazhet me pronarin</CardTitle></CardHeader>
+          <CardContent>
+            <StaffMessageForm clientId={client.id} />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

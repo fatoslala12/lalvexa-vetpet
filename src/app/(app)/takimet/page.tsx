@@ -12,6 +12,8 @@ import {
 } from "@/lib/format";
 import { ensureWaitingRoomToken, isYmd, sweepReminders } from "@/lib/schedule";
 import { CalendarBoard, type CalendarView } from "@/components/calendar-board";
+import { QueueActions } from "@/components/portal-staff";
+import { formatDateTime } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const views = new Set<CalendarView>(["ditor", "javor", "mujor", "liste", "veteriner", "kabinet", "dege"]);
@@ -34,7 +36,7 @@ async function AppointmentsBody({
   await sweepReminders(user.clinicId);
   const monitorToken = await ensureWaitingRoomToken(user.clinicId);
 
-  const [appointments, patients, vets, rooms, branches, services, waitlist, hours, absences] = await Promise.all([
+  const [appointments, patients, vets, rooms, branches, services, waitlist, hours, absences, bookings, changes] = await Promise.all([
     prisma.appointment.findMany({
       where: { clinicId: user.clinicId, startsAt: { gte: start, lt: end } },
       include: { patient: { include: { client: true } }, vet: true, roomRef: true, branch: true, service: true },
@@ -81,6 +83,17 @@ async function AppointmentsBody({
       orderBy: { startsAt: "asc" },
       take: 12,
     }),
+    prisma.bookingRequest.findMany({
+      where: { clinicId: user.clinicId, status: "PENDING" },
+      orderBy: { preferredAt: "asc" },
+      take: 12,
+    }),
+    prisma.appointmentChange.findMany({
+      where: { clinicId: user.clinicId, status: "PENDING" },
+      include: { appointment: { include: { patient: true } } },
+      orderBy: { createdAt: "asc" },
+      take: 12,
+    }),
   ]);
 
   return (
@@ -89,6 +102,30 @@ async function AppointmentsBody({
         <h1 className="text-2xl font-semibold tracking-tight">Kalendari</h1>
         <p className="text-sm text-muted-foreground">Axhenda e {user.clinicName} · {formatDate(`${date}T12:00:00Z`)}</p>
       </div>
+      {(bookings.length > 0 || changes.length > 0) && userCan(user, "appointments", "UPDATE") && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <section className="rounded-2xl border bg-card p-4">
+            <h2 className="font-medium">Kërkesa rezervimi</h2>
+            {bookings.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nuk ka kërkesa në pritje.</p>}
+            {bookings.map((booking) => (
+              <div key={booking.id} className="mt-3 flex items-center justify-between gap-3 text-sm">
+                <p>{booking.petName} · {booking.ownerName} · {formatDateTime(booking.preferredAt)}</p>
+                <QueueActions id={booking.id} kind="booking" />
+              </div>
+            ))}
+          </section>
+          <section className="rounded-2xl border bg-card p-4">
+            <h2 className="font-medium">Ndryshime takimi</h2>
+            {changes.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nuk ka kërkesa ndryshimi.</p>}
+            {changes.map((change) => (
+              <div key={change.id} className="mt-3 flex items-center justify-between gap-3 text-sm">
+                <p>{change.appointment.patient.name} · {formatDateTime(change.requestedAt)}</p>
+                <QueueActions id={change.id} kind="change" />
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
       <CalendarBoard
         view={view}
         date={date}

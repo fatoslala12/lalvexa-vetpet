@@ -86,6 +86,12 @@ async function main() {
   await prisma.posSaleLine.deleteMany();
   await prisma.posSale.deleteMany();
   await prisma.invoice.deleteMany();
+  await prisma.deliveryLog.deleteMany();
+  await prisma.pushSubscription.deleteMany();
+  await prisma.ownerMessage.deleteMany();
+  await prisma.appointmentChange.deleteMany();
+  await prisma.bookingRequest.deleteMany();
+  await prisma.ownerInvite.deleteMany();
   await prisma.prescriptionItem.deleteMany();
   await prisma.prescription.deleteMany();
   await prisma.vaccination.deleteMany();
@@ -145,6 +151,8 @@ async function main() {
       phone: "+355 22 400 210",
       email: "info@drin.vet",
       waitingRoomToken: "sala_drin_pritje",
+      workingHours: { text: "Hën–Pre 09:00–18:00" },
+      bookingAutoConfirm: true,
     },
   });
 
@@ -906,6 +914,64 @@ async function main() {
     data: { clinicId: luna.id, patientId: patients[0].id, authorId: vet.id, modality: "RADIOGRAPH", examinedAt: atTirane(-2, 15), report: "Pa gjetje të dukshme në radiografi." },
   });
   void surgery;
+
+  await prisma.appointment.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[0].id,
+      vetId: vet.id,
+      branchId: lunaBranch.id,
+      serviceId: kontroll.id,
+      startsAt: atTirane(8, 10, 30),
+      endsAt: atTirane(8, 11, 0),
+      reason: "Takim i radhës",
+      status: "CONFIRMED",
+      confirmedAt: new Date(),
+    },
+  });
+  await prisma.prescription.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[0].id,
+      vetId: vet.id,
+      status: "ISSUED",
+      issuedAt: atTirane(-3, 12),
+      notes: "Jepet pas ushqimit.",
+      items: {
+        create: {
+          medication: "Amoksicilinë",
+          dose: "Sipas peshës, e vendosur nga veterineri",
+          form: "Tabletë",
+          frequency: "2 herë në ditë",
+          duration: "5 ditë",
+          instructions: "Mos e ndërprit pa udhëzimin e veterinerit.",
+        },
+      },
+    },
+  });
+  await prisma.bookingRequest.create({
+    data: {
+      clinicId: luna.id,
+      clientId: clients[1].id,
+      patientId: patients[2].id,
+      branchId: lunaBranch.id,
+      serviceId: kontroll.id,
+      ownerName: clients[1].fullName,
+      phone: clients[1].phone,
+      email: clients[1].email,
+      petName: patients[2].name,
+      preferredAt: atTirane(3, 11),
+      reason: "Kontroll i kërkuar online",
+    },
+  });
+  await prisma.ownerMessage.create({
+    data: {
+      clinicId: luna.id,
+      clientId: clients[0].id,
+      fromOwner: false,
+      body: "Luna është mirë. Kujtojmë kontrollin e radhës.",
+    },
+  });
 
   console.log("Seed i përfunduar për Klinika Luna dhe Klinika Drin.");
 }

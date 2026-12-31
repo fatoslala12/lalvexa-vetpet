@@ -97,9 +97,10 @@ export async function sweepReminders(clinicId: string) {
       status: { in: ["SCHEDULED", "CONFIRMED"] },
       startsAt: { gte: now, lte: until },
     },
-    include: { patient: true },
+    include: { patient: { include: { client: true } } },
     take: 40,
   });
+  const { notifyOwner } = await import("@/lib/notify");
   for (const appointment of due) {
     await prisma.notification.create({
       data: {
@@ -109,6 +110,18 @@ export async function sweepReminders(clinicId: string) {
         body: `${appointment.patient.name} · ${appointment.reason}`,
         href: "/takimet",
       },
+    });
+    const owner = await prisma.user.findFirst({
+      where: { clinicId, clientId: appointment.patient.clientId, role: "PET_OWNER", active: true },
+    });
+    await notifyOwner({
+      clinicId,
+      userId: owner?.id,
+      email: appointment.patient.client.preferEmail ? appointment.patient.client.email : null,
+      phone: appointment.patient.client.preferSms ? appointment.patient.client.phone : null,
+      title: "Kujtesë takimi",
+      body: `${appointment.patient.name} · ${appointment.reason}`,
+      href: "/portali/takimet",
     });
     await prisma.appointment.update({
       where: { id: appointment.id },

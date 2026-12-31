@@ -13,6 +13,10 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "LalVexa VetPet",
   description: "Teknologji për një kujdes më të mirë.",
+  applicationName: "LalVexa VetPet",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "VetPet", statusBarStyle: "default" },
+  icons: { apple: "/icons/icon-192.png" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

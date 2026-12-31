@@ -490,6 +490,52 @@ const drinFinance = await post("/api/estimates", drin, {
 });
 check("Drin nuk krijon preventiv me klient të Lunës", drinFinance.status === 403 || drinFinance.status === 404, String(drinFinance.status));
 
+const lunaPublic = await fetch(`${base}/api/public/booking/luna`);
+const lunaPublicData = await lunaPublic.json().catch(() => ({}));
+check("Faqja publike e Lunës hapet", lunaPublic.status === 200 && lunaPublicData.clinic?.slug === "luna", String(lunaPublic.status));
+check("Rezervimi publik nuk nxjerr klinikën tjetër", !(lunaPublicData.clinic?.services ?? []).some((service) => String(service.name).includes("Drin")), JSON.stringify(lunaPublicData.clinic?.name));
+
+const drinPublic = await fetch(`${base}/api/public/booking/drin`);
+const drinPublicData = await drinPublic.json().catch(() => ({}));
+check("Faqja publike e Drinit është e ndarë", drinPublic.status === 200 && drinPublicData.clinic?.slug === "drin" && drinPublicData.clinic?.name !== lunaPublicData.clinic?.name, String(drinPublic.status));
+
+const badInvite = await fetch(`${base}/ftesa/token-i-pavlefshem`);
+const badInviteText = await badInvite.text();
+check("Ftesa e pavlefshme nuk hap portal", badInvite.status === 200 && badInviteText.includes("nuk është e vlefshme"), String(badInvite.status));
+
+const aronHit = (await get("/api/search?q=Aron", luna)).data.results?.find((hit) => hit.title === "Aron");
+const stolenPet = aronHit?.id
+  ? await fetch(`${base}/portali/kafshet/${aronHit.id}`, { headers: { cookie: owner }, redirect: "manual" })
+  : { status: 0 };
+check("Pronari nuk hap kafshën e tjetrit me ID", stolenPet.status === 404, String(stolenPet.status));
+
+const ownerPortal = await fetch(`${base}/portali`, { headers: { cookie: owner } });
+const ownerPortalText = ownerPortal.status === 200 ? await ownerPortal.text() : "";
+check("Pronari hap portalin e vet", ownerPortal.status === 200 && ownerPortalText.includes("Mirë se erdhe") && ownerPortalText.includes("Luna"), String(ownerPortal.status));
+
+const staffPortal = await fetch(`${base}/portali`, { headers: { cookie: luna }, redirect: "manual" });
+check("Stafi nuk hyn në portalin e pronarit", staffPortal.status === 307 || staffPortal.status === 303 || staffPortal.status === 302, String(staffPortal.status));
+
+const foreignRx = await fetch(`${base}/api/portal/prescriptions/missing/pdf`, { headers: { cookie: owner } });
+check("Pronari nuk shkarkon recetë me ID të huaj", foreignRx.status === 404, String(foreignRx.status));
+
+const ownerBook = await post("/api/portal/bookings", owner, {
+  patientId: aronHit?.id ?? "missing",
+  preferredAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+  reason: "Provë rezervimi",
+});
+check("Pronari nuk rezervon për kafshën e tjetrit", ownerBook.status === 404, String(ownerBook.status));
+
+const lunaClient = (await get("/api/search?q=Gentian", luna)).data.results?.find((hit) => hit.type === "Klient");
+const inviteOther = await post("/api/portal/invites", drin, { clientId: lunaClient?.id ?? "missing" });
+check("Drin nuk fton pronarin e Lunës", inviteOther.status === 404 || inviteOther.status === 403, String(inviteOther.status));
+
+const otherInvoice = (await get("/api/search?q=VL-2026-0002", finance)).data.results?.find((hit) => hit.type === "Faturë");
+const stolenInvoice = otherInvoice?.id
+  ? await fetch(`${base}/api/invoices/${otherInvoice.id}/pdf`, { headers: { cookie: owner } })
+  : { status: 0 };
+check("Pronari nuk shkarkon faturën e tjetrit", stolenInvoice.status === 404, String(stolenInvoice.status));
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

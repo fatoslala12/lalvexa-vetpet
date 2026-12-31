@@ -22,6 +22,8 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Kalendar ditor, javor, mujor, listë dhe sipas veterinerit, kabinetit e degës
 - Sallë pritjeje për recepsionin dhe monitor publik pa të dhëna të pronarit
 - Pronarë me kontakt alternativ, preferenca komunikimi, pëlqime dhe dokumente
+- Portal i pronarëve, mobile-first dhe PWA, me kartelë, rezervim, receta, fatura, dokumente dhe mesazhe
+- Faqe publike rezervimi për çdo klinikë, ftesë e sigurt dhe njoftime email/push. SMS dhe WhatsApp dërgohen vetëm kur ofruesi zyrtar është i konfiguruar
 - Kartelë elektronike për çdo kafshë, timeline mjekësore, QR publik i kufizuar, import/eksport Excel
 - Kërkim global, Command Palette (`Ctrl+K`), njoftime, temë e çelët dhe e errët
 

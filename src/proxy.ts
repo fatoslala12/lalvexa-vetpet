@@ -20,7 +20,13 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/favicon") ||
     pathname.startsWith("/brand") ||
     pathname.startsWith("/kafsha/") ||
-    pathname.startsWith("/salla/")
+    pathname.startsWith("/salla/") ||
+    pathname.startsWith("/rezervo/") ||
+    pathname.startsWith("/ftesa/") ||
+    pathname.startsWith("/api/public/") ||
+    pathname.startsWith("/icons/") ||
+    pathname === "/sw.js" ||
+    pathname === "/manifest.webmanifest"
   ) {
     return NextResponse.next();
   }

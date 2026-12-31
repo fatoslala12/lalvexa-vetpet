@@ -1,70 +1,102 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { speciesLabel } from "@/lib/labels";
 import { formatDateTime } from "@/lib/format";
-import { BrandMark } from "@/components/brand-mark";
+import { speciesLabel } from "@/lib/labels";
 import { PetPortrait } from "@/components/pet-portrait";
-import { Card, CardContent } from "@/components/ui/card";
+import { ensureOwnerReminders } from "@/lib/owner-reminders";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function PortalBody() {
+async function PortalHome() {
   const user = await requireUser();
-  if (user.role !== "PET_OWNER" || !user.clinicId || !user.clientId) redirect("/paneli");
+  if (user.role !== "PET_OWNER" || !user.clinicId || !user.clientId) return null;
+  await ensureOwnerReminders({ ...user, clinicId: user.clinicId, clientId: user.clientId });
 
-  const [patients, appointments] = await Promise.all([
+  const [patients, appointment, notifications] = await Promise.all([
     prisma.patient.findMany({
       where: { clinicId: user.clinicId, clientId: user.clientId },
       orderBy: { name: "asc" },
     }),
-    prisma.appointment.findMany({
-      where: { clinicId: user.clinicId, patient: { clientId: user.clientId }, startsAt: { gte: new Date() } },
+    prisma.appointment.findFirst({
+      where: {
+        clinicId: user.clinicId,
+        patient: { clientId: user.clientId },
+        startsAt: { gte: new Date() },
+        status: { in: ["SCHEDULED", "CONFIRMED"] },
+      },
       include: { patient: true },
       orderBy: { startsAt: "asc" },
-      take: 5,
+    }),
+    prisma.notification.findMany({
+      where: { clinicId: user.clinicId, userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 3,
     }),
   ]);
 
+  const featured = patients[0];
+
   return (
-    <main className="mx-auto min-h-screen max-w-lg space-y-5 bg-background px-4 py-6">
-      <BrandMark />
+    <div className="space-y-4">
       <div>
-        <p className="text-sm text-muted-foreground">Mirë se erdhe</p>
-        <h1 className="text-2xl font-semibold">{user.fullName}</h1>
-        <p className="text-sm text-muted-foreground">{user.clinicName}</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Mirë se erdhe</h1>
+        <p className="text-sm text-[#5d6b64]">{user.fullName}</p>
       </div>
-      {appointments[0] && (
-        <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          Takimi i radhës: {appointments[0].patient.name} · {formatDateTime(appointments[0].startsAt)}
+
+      {featured && (
+        <Link href={`/portali/kafshet/${featured.id}`} className="block overflow-hidden rounded-[28px] bg-white shadow-sm">
+          <div className="flex h-48 items-center justify-center bg-[#f3e6d4]">
+            {featured.photoPath ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/patients/${featured.id}/photo`} alt={featured.name} className="h-full w-full object-cover" />
+            ) : (
+              <PetPortrait name={featured.name} species={featured.species} hue={featured.portraitHue} size={120} />
+            )}
+          </div>
+          <div className="px-4 py-3">
+            <p className="text-xl font-semibold">{featured.name}</p>
+            <p className="text-sm text-[#5d6b64]">{featured.breed} · {speciesLabel[featured.species]}</p>
+          </div>
+        </Link>
+      )}
+
+      {appointment && (
+        <div className="rounded-3xl bg-[#e5f6df] px-4 py-3">
+          <p className="text-sm font-medium text-[#1f6b5c]">Takimi i radhës</p>
+          <p className="text-sm">{appointment.patient.name} · {formatDateTime(appointment.startsAt)}</p>
         </div>
       )}
-      <div className="space-y-3">
-        {patients.length === 0 && <p className="text-sm text-muted-foreground">Nuk ke kafshë të lidhura me këtë llogari.</p>}
-        {patients.map((patient) => (
-          <Link key={patient.id} href={`/portali/${patient.id}`}>
-            <Card className="border-0 shadow-sm">
-              <CardContent className="flex items-center gap-3 pt-5">
-                <PetPortrait name={patient.name} species={patient.species} hue={patient.portraitHue} />
-                <div>
-                  <p className="font-medium">{patient.name}</p>
-                  <p className="text-sm text-muted-foreground">{speciesLabel[patient.species]} · {patient.breed}</p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
+
+      <Link href="/portali/takimet" className="flex h-12 items-center justify-center rounded-2xl bg-[#1f6b5c] text-sm font-semibold text-white">
+        Rezervo një vizitë
+      </Link>
+
+      {patients.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {patients.map((patient) => (
+            <Link key={patient.id} href={`/portali/kafshet/${patient.id}`} className="rounded-full bg-white px-3 py-2 text-sm shadow-sm">
+              {patient.name}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <section className="rounded-[28px] bg-white p-4 shadow-sm">
+        <h2 className="mb-2 font-semibold">Kujtesat</h2>
+        {notifications.length === 0 && <p className="text-sm text-[#5d6b64]">Nuk ka kujtesa të reja.</p>}
+        {notifications.map((item) => (
+          <p key={item.id} className="border-t border-[#f0e6d8] py-2 text-sm first:border-0">{item.title}: {item.body}</p>
         ))}
-      </div>
-      <Link href="/cilesimet-llogarise" className="text-sm text-primary">Sesionet dhe 2FA</Link>
-    </main>
+      </section>
+    </div>
   );
 }
 
 export default function PortalPage() {
   return (
-    <Suspense fallback={<Skeleton className="m-6 h-80" />}>
-      <PortalBody />
+    <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+      <PortalHome />
     </Suspense>
   );
 }

@@ -11,7 +11,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!auth.user.clinicId) return NextResponse.json({ error: "Klinika mungon." }, { status: 403 });
   const { id } = await context.params;
   const invoice = await prisma.invoice.findFirst({
-    where: { id, clinicId: auth.user.clinicId },
+    where: {
+      id,
+      clinicId: auth.user.clinicId,
+      ...(auth.user.role === "PET_OWNER" ? { clientId: auth.user.clientId ?? "__none__" } : {}),
+    },
     include: { client: true, patient: true, items: true, clinic: true },
   });
   if (!invoice) return NextResponse.json({ error: "Fatura nuk u gjet." }, { status: 404 });
