@@ -43,4 +43,5 @@ next-env.d.ts
 /storage/*
 !/storage/.gitkeep
 /backups
+dump.rdb
 /deploy/certs/*.pem

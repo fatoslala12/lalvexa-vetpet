@@ -1,0 +1,2 @@
+ALTER TABLE "ClinicalDocument" ADD COLUMN "filePath" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ClinicalDocument" ALTER COLUMN "filePath" DROP DEFAULT;

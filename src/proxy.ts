@@ -18,7 +18,8 @@ export function proxy(request: NextRequest) {
     PUBLIC_PATHS.has(pathname) ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
-    pathname.startsWith("/brand")
+    pathname.startsWith("/brand") ||
+    pathname.startsWith("/kafsha/")
   ) {
     return NextResponse.next();
   }

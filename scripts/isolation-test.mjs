@@ -85,6 +85,58 @@ check("Admin i Lunës lexon vetëm klinikën e vet", lunaClinic.status === 200 &
 const drinClinic = await get("/api/clinic", drin);
 check("Mjeku i Drinit nuk lexon konfigurimin e klinikës", drinClinic.status === 403, String(drinClinic.status));
 
+const financeExport = await get("/api/patients/export", finance);
+check("Financa nuk eksporton kafshët", financeExport.status === 403, String(financeExport.status));
+
+const receptionExport = await get("/api/patients/export", reception);
+check("Recepsioni nuk eksporton kafshët", receptionExport.status === 403, String(receptionExport.status));
+
+const lunaExport = await fetch(`${base}/api/patients/export`, { headers: { cookie: luna } });
+check("Admin i Lunës eksporton kafshët", lunaExport.status === 200, String(lunaExport.status));
+
+const lunaChip = await get("/api/search?q=99100", luna);
+const lunaPatientId = lunaChip.data.results?.find((hit) => hit.type === "Pacient")?.id;
+check("Kërkimi gjen mikroçipin", Boolean(lunaPatientId), JSON.stringify(lunaChip.data));
+
+if (lunaPatientId) {
+  const crossPatch = await fetch(`${base}/api/patients/${lunaPatientId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", cookie: drin, "Sec-Fetch-Site": "same-origin" },
+    body: JSON.stringify({ name: "Hack" }),
+  });
+  check("Drin nuk ndryshon kartelën e Lunës", crossPatch.status === 404, String(crossPatch.status));
+
+  const record = await post(`/api/patients/${lunaPatientId}/records`, luna, {
+    kind: "NOTE",
+    title: "Shënim izolimi",
+    body: "Provë versionimi",
+  });
+  check("Admin krijon shënim klinik", record.status === 200 && record.data.record?.id, JSON.stringify(record.data));
+  if (record.data.record?.id) {
+    const patched = await fetch(`${base}/api/records/${record.data.record.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", cookie: luna, "Sec-Fetch-Site": "same-origin" },
+      body: JSON.stringify({ title: "Shënim i ndryshuar", body: "Version i dytë" }),
+    });
+    const patchedData = await patched.json();
+    check("Ndryshimi ruan versionin", patched.status === 200 && patchedData.record?.version === 2, JSON.stringify(patchedData));
+    const archived = await fetch(`${base}/api/records/${record.data.record.id}`, {
+      method: "DELETE",
+      headers: { cookie: luna, "Sec-Fetch-Site": "same-origin" },
+    });
+    const archivedData = await archived.json();
+    check("Kartela arkivohet pa u fshirë", archived.status === 200 && archivedData.archived === true, JSON.stringify(archivedData));
+  }
+}
+
+const publicQr = await fetch(`${base}/kafsha/qr_luna_luna_1`);
+check("QR publik hapet pa hyrje", publicQr.status === 200, String(publicQr.status));
+const publicHtml = await publicQr.text();
+check("QR publik nuk tregon mikroçipin", !publicHtml.includes("99100"), "mikrochip leaked");
+
+const chartNoAuth = await fetch(`${base}/pacientet/${lunaPatientId ?? "missing"}`, { redirect: "manual" });
+check("Kartela e plotë kërkon hyrje", chartNoAuth.status === 307 || chartNoAuth.status === 302, String(chartNoAuth.status));
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

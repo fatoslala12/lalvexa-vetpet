@@ -42,7 +42,25 @@ enum Species {
   CAT
   BIRD
   RABBIT
+  HORSE
+  EXOTIC
   OTHER
+}
+
+enum Sterilization {
+  INTACT
+  STERILIZED
+  UNKNOWN
+}
+
+enum RecordKind {
+  VISIT
+  VACCINE
+  TREATMENT
+  PRESCRIPTION
+  LAB
+  SURGERY
+  NOTE
 }
 
 enum Sex {
@@ -98,6 +116,9 @@ model Clinic {
   invoices      Invoice[]
   notifications Notification[]
   visits        Visit[]
+  speciesTypes  ClinicSpecies[]
+  documents     ClinicalDocument[]
+  records       MedicalRecord[]
   branches      Branch[]
   rooms         Room[]
   services      ClinicService[]
@@ -199,6 +220,7 @@ model User {
   appointments    Appointment[]     @relation("Veterinarian")
   notifications   Notification[]
   visits          Visit[]
+  primaryPatients Patient[]         @relation("PrimaryVet")
   grants          PermissionGrant[]
   passwordResets  PasswordReset[]
   loginChallenges LoginChallenge[]
@@ -281,53 +303,180 @@ model AuditLog {
 }
 
 model Client {
-  id        String   @id @default(cuid())
-  clinicId  String
-  fullName  String
-  phone     String
-  email     String?
-  city      String
-  address   String?
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id @default(cuid())
+  clinicId        String
+  firstName       String   @default("")
+  lastName        String   @default("")
+  fullName        String
+  phone           String
+  email           String?
+  city            String
+  address         String?
+  altContactName  String?
+  altContactPhone String?
+  preferEmail     Boolean  @default(true)
+  preferSms       Boolean  @default(false)
+  preferCall      Boolean  @default(true)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  clinic   Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patients Patient[]
-  invoices Invoice[]
-  users    User[]
+  clinic    Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patients  Patient[]
+  invoices  Invoice[]
+  users     User[]
+  consents  Consent[]
+  documents ClinicalDocument[]
 
   @@index([clinicId])
   @@index([clinicId, fullName])
+  @@index([clinicId, phone])
+}
+
+model ClinicSpecies {
+  id       String  @id @default(cuid())
+  clinicId String
+  code     String
+  name     String
+  active   Boolean @default(true)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, code])
 }
 
 model Patient {
-  id          String        @id @default(cuid())
-  clinicId    String
-  clientId    String
-  name        String
-  species     Species
-  breed       String
-  sex         Sex
-  birthDate   DateTime?
-  weightKg    Decimal?      @db.Decimal(6, 2)
-  microchip   String?
-  color       String?
-  status      PatientStatus @default(ACTIVE)
-  allergies   String?
-  notes       String?
-  portraitHue Int           @default(168)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id                 String         @id @default(cuid())
+  clinicId           String
+  clientId           String
+  primaryVetId       String?
+  patientCode        String         @unique
+  qrToken            String         @unique
+  name               String
+  species            Species
+  speciesName        String?
+  breed              String
+  sex                Sex
+  birthDate          DateTime?
+  approximateAge     String?
+  weightKg           Decimal?       @db.Decimal(6, 2)
+  microchip          String?
+  passportNumber     String?
+  color              String?
+  sterilization      Sterilization  @default(UNKNOWN)
+  status             PatientStatus  @default(ACTIVE)
+  allergies          String?
+  chronicConditions  String?
+  notes              String?
+  photoPath          String?
+  portraitHue        Int            @default(168)
+  sharePublicName    Boolean        @default(true)
+  sharePublicSpecies Boolean        @default(true)
+  sharePublicVaccines Boolean       @default(false)
+  sharePublicContact Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client       Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  primaryVet   User?              @relation("PrimaryVet", fields: [primaryVetId], references: [id], onDelete: SetNull)
   appointments Appointment[]
   visits       Visit[]
   invoices     Invoice[]
+  weights      WeightEntry[]
+  records      MedicalRecord[]
+  documents    ClinicalDocument[]
 
   @@index([clinicId])
   @@index([clinicId, name])
+  @@index([clientId])
+  @@index([clinicId, microchip])
+}
+
+model WeightEntry {
+  id         String   @id @default(cuid())
+  clinicId   String
+  patientId  String
+  authorId   String?
+  weightKg   Decimal  @db.Decimal(6, 2)
+  measuredAt DateTime
+  note       String?
+  createdAt  DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, measuredAt])
+}
+
+model MedicalRecord {
+  id          String     @id @default(cuid())
+  clinicId    String
+  patientId   String
+  authorId    String
+  kind        RecordKind
+  title       String
+  body        String
+  occurredAt  DateTime
+  version     Int        @default(1)
+  deletedAt   DateTime?
+  deletedById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  clinic   Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient  Patient                @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  versions MedicalRecordVersion[]
+
+  @@index([clinicId, patientId, occurredAt])
+  @@index([patientId, kind])
+}
+
+model MedicalRecordVersion {
+  id        String   @id @default(cuid())
+  recordId  String
+  version   Int
+  authorId  String
+  snapshot  Json
+  createdAt DateTime @default(now())
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, version])
+}
+
+model ClinicalDocument {
+  id         String    @id @default(cuid())
+  clinicId   String
+  clientId   String?
+  patientId  String?
+  uploadedBy String?
+  kind       String
+  title      String
+  fileName   String
+  mimeType   String
+  filePath   String
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  clinic  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client  Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  patient Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, patientId])
+  @@index([clientId])
+}
+
+model Consent {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clientId  String
+  kind      String
+  granted   Boolean
+  signedAt  DateTime @default(now())
+  notes     String?
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
   @@index([clientId])
 }
 

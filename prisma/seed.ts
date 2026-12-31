@@ -50,6 +50,12 @@ function atTirane(daysFromToday: number, hour: number, minute = 0) {
 }
 
 async function main() {
+  await prisma.medicalRecordVersion.deleteMany();
+  await prisma.medicalRecord.deleteMany();
+  await prisma.weightEntry.deleteMany();
+  await prisma.clinicalDocument.deleteMany();
+  await prisma.consent.deleteMany();
+  await prisma.clinicSpecies.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.loginChallenge.deleteMany();
   await prisma.passwordReset.deleteMany();
@@ -175,6 +181,8 @@ async function main() {
         data: {
           clinicId: luna.id,
           fullName,
+          firstName: fullName.split(" ")[0],
+          lastName: fullName.split(" ").slice(1).join(" "),
           phone,
           city,
           email: `${fullName.split(" ")[0].toLowerCase()}@email.example`,
@@ -207,6 +215,8 @@ async function main() {
     { client: 6, name: "Klea", species: "DOG", breed: "Beagle", sex: "FEMALE", hue: 14, weight: 11.2 },
     { client: 7, name: "Oski", species: "DOG", breed: "Përzier", sex: "MALE", hue: 48, weight: 16.7 },
     { client: 2, name: "Hana", species: "CAT", breed: "Persian", sex: "FEMALE", hue: 280, weight: 3.9 },
+    { client: 4, name: "Ylli", species: "HORSE", breed: "Arabian", sex: "MALE", hue: 30, weight: 420 },
+    { client: 5, name: "Kivi", species: "EXOTIC", breed: "Iguana", sex: "UNKNOWN", hue: 120, weight: 1.4 },
   ];
 
   const patients = [];
@@ -216,6 +226,12 @@ async function main() {
         data: {
           clinicId: luna.id,
           clientId: clients[item.client].id,
+          patientCode: `VP-${String(patients.length + 1).padStart(6, "0")}`,
+          qrToken: `qr_luna_${item.name.toLowerCase()}_${patients.length + 1}`,
+          primaryVetId: vet.id,
+          sterilization: item.species === "DOG" ? "STERILIZED" : "UNKNOWN",
+          passportNumber: item.species === "DOG" ? `AL-P-${1000 + item.hue}` : null,
+          chronicConditions: item.allergies ? "Alergji ushqimore" : null,
           name: item.name,
           species: item.species,
           breed: item.breed,
@@ -237,6 +253,8 @@ async function main() {
     data: {
       clinicId: drin.id,
       fullName: "Luan Marku",
+      firstName: "Luan",
+      lastName: "Marku",
       phone: "+355 69 700 1100",
       city: "Shkodër",
     },
@@ -245,6 +263,9 @@ async function main() {
     data: {
       clinicId: drin.id,
       clientId: drinClient.id,
+      patientCode: "VP-DRIN-0001",
+      qrToken: "qr_drin_drini",
+      primaryVetId: drinVet.id,
       name: "Drini",
       species: "DOG",
       breed: "Kangal",
@@ -457,6 +478,77 @@ async function main() {
       { clinicId: luna.id, plan: "Klinikë", status: "ACTIVE", seats: 12 },
       { clinicId: drin.id, plan: "Klinikë", status: "TRIAL", seats: 6 },
     ],
+  });
+
+  await prisma.clinicSpecies.createMany({
+    data: [
+      { clinicId: luna.id, code: "DOG", name: "Qen" },
+      { clinicId: luna.id, code: "CAT", name: "Mace" },
+      { clinicId: luna.id, code: "RABBIT", name: "Lepur" },
+      { clinicId: luna.id, code: "BIRD", name: "Zog" },
+      { clinicId: luna.id, code: "HORSE", name: "Kalë" },
+      { clinicId: luna.id, code: "EXOTIC", name: "Kafshë ekzotike" },
+      { clinicId: luna.id, code: "OTHER", name: "Tjetër" },
+      { clinicId: drin.id, code: "DOG", name: "Qen" },
+      { clinicId: drin.id, code: "CAT", name: "Mace" },
+    ],
+  });
+
+  await prisma.weightEntry.createMany({
+    data: patients
+      .filter((patient) => patient.weightKg)
+      .map((patient) => ({
+        clinicId: luna.id,
+        patientId: patient.id,
+        authorId: vet.id,
+        weightKg: patient.weightKg!,
+        measuredAt: atTirane(-2, 9),
+      })),
+  });
+
+  const lunaPet = patients[0];
+  await prisma.medicalRecord.create({
+    data: {
+      clinicId: luna.id,
+      patientId: lunaPet.id,
+      authorId: vet.id,
+      kind: "VACCINE",
+      title: "Vaksinim periodik",
+      body: "Vaksinë vjetore e kryer pa reagime.",
+      occurredAt: atTirane(-16, 11),
+      versions: { create: { version: 1, authorId: vet.id, snapshot: { title: "Vaksinim periodik" } } },
+    },
+  });
+  for (const item of [
+    { kind: "TREATMENT" as const, title: "Terapi mbështetëse", body: "Trajtim me vitamina dhe kontroll hidratimi.", days: -10 },
+    { kind: "PRESCRIPTION" as const, title: "Recetë antiparazitare", body: "Trajtim mujor sipas peshës.", days: -10 },
+    { kind: "LAB" as const, title: "Analizë gjaku", body: "Vlerat brenda normës.", days: -9 },
+  ]) {
+    await prisma.medicalRecord.create({
+      data: {
+        clinicId: luna.id,
+        patientId: lunaPet.id,
+        authorId: vet.id,
+        kind: item.kind,
+        title: item.title,
+        body: item.body,
+        occurredAt: atTirane(item.days, 12),
+        versions: { create: { version: 1, authorId: vet.id, snapshot: { title: item.title, body: item.body, kind: item.kind } } },
+      },
+    });
+  }
+  await prisma.consent.create({
+    data: { clinicId: luna.id, clientId: clients[0].id, kind: "Trajtim dhe komunikim", granted: true },
+  });
+  await prisma.client.update({
+    where: { id: clients[0].id },
+    data: {
+      firstName: "Ana",
+      lastName: "Leka",
+      altContactName: "Bledi Leka",
+      altContactPhone: "+355 69 401 2202",
+      preferSms: true,
+    },
   });
 
   console.log("Seed i përfunduar për Klinika Luna dhe Klinika Drin.");

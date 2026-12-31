@@ -25,8 +25,26 @@ export const speciesLabel: Record<Species, string> = {
   CAT: "Mace",
   BIRD: "Zog",
   RABBIT: "Lepur",
+  HORSE: "Kalë",
+  EXOTIC: "Ekzotike",
   OTHER: "Tjetër",
 };
+
+export const sterilizationLabel = {
+  INTACT: "I pasterilizuar",
+  STERILIZED: "I sterilizuar",
+  UNKNOWN: "E panjohur",
+} as const;
+
+export const recordKindLabel = {
+  VISIT: "Vizitë",
+  VACCINE: "Vaksinë",
+  TREATMENT: "Trajtim",
+  PRESCRIPTION: "Recetë",
+  LAB: "Analizë",
+  SURGERY: "Kirurgji",
+  NOTE: "Shënim",
+} as const;
 
 export const sexLabel: Record<Sex, string> = {
   MALE: "Mashkull",

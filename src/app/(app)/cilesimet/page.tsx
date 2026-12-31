@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SecurityPanel } from "@/components/security-panel";
 import { ClinicSettingsForm } from "@/components/clinic-settings-form";
+import { SpeciesForm } from "@/components/chart-actions";
+import { ensureClinicSpecies } from "@/lib/chart";
 
 async function SettingsBody() {
   const user = await requireClinicUser();
@@ -19,6 +21,7 @@ async function SettingsBody() {
           rooms: { orderBy: { name: "asc" } },
           services: { orderBy: { name: "asc" } },
           templates: { orderBy: { name: "asc" } },
+          speciesTypes: { where: { active: true }, orderBy: { name: "asc" } },
           users: {
             where: { role: { not: "PET_OWNER" } },
             orderBy: { fullName: "asc" },
@@ -27,6 +30,14 @@ async function SettingsBody() {
         },
       })
     : null;
+
+  if (clinic) {
+    await ensureClinicSpecies(clinic.id);
+    clinic.speciesTypes = await prisma.clinicSpecies.findMany({
+      where: { clinicId: clinic.id, active: true },
+      orderBy: { name: "asc" },
+    });
+  }
 
   const hours = clinic?.workingHours && typeof clinic.workingHours === "object" && clinic.workingHours !== null && "text" in clinic.workingHours
     ? String((clinic.workingHours as { text?: string }).text ?? "")
@@ -100,6 +111,13 @@ async function SettingsBody() {
                 {clinic.services.map((service) => (
                   <p key={service.id}>{service.name} · {formatMoney(Number(service.priceAll))} · {service.durationMin} min</p>
                 ))}
+              </CardContent>
+            </Card>
+            <Card className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Llojet e kafshëve</CardTitle></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {clinic.speciesTypes.map((item) => <p key={item.id}>{item.name}</p>)}
+                {userCan(user, "clinic_settings", "UPDATE") && <SpeciesForm />}
               </CardContent>
             </Card>
             <Card className="border-0 shadow-sm">

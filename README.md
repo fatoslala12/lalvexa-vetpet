@@ -14,6 +14,8 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Izolim i të dhënave sipas klinikës
 - Panel me tregues, grafikë dhe axhendën e ditës
 - Pacientë, klientë, takime dhe fatura nga PostgreSQL
+- Pronarë me kontakt alternativ, preferenca komunikimi, pëlqime dhe dokumente
+- Kartelë elektronike për çdo kafshë, timeline mjekësore, QR publik i kufizuar, import/eksport Excel
 - Kërkim global, Command Palette (`Ctrl+K`), njoftime, temë e çelët dhe e errët
 
 ## Kërkesat
