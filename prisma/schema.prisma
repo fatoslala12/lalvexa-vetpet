@@ -88,6 +88,34 @@ enum InvoiceStatus {
   VOID
 }
 
+enum VisitStatus {
+  DRAFT
+  FINALIZED
+}
+
+enum VaccinePlanStatus {
+  PROPOSED
+  APPROVED
+  DONE
+  CANCELLED
+}
+
+enum PreventiveKind {
+  DEWORMING
+  PERIODIC
+  ANTIPARASITIC
+}
+
+enum ChargeKind {
+  SERVICE
+  PRODUCT
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  ISSUED
+}
+
 enum PatientStatus {
   ACTIVE
   HOSPITALIZED
@@ -131,6 +159,13 @@ model Clinic {
   templates     DocumentTemplate[]
   subscription  Subscription?
   auditLogs     AuditLog[]
+  prescriptions Prescription[]
+  vaccinations  Vaccination[]
+  vaccinePlans  VaccinePlanItem[]
+  protocols     VaccineProtocol[]
+  preventives   PreventiveCare[]
+  inventory     InventoryItem[]
+  charges       VisitCharge[]
 }
 
 model Branch {
@@ -231,6 +266,10 @@ model User {
   appointments    Appointment[]     @relation("Veterinarian")
   notifications   Notification[]
   visits          Visit[]
+  prescriptions   Prescription[]
+  vaccinations    Vaccination[]
+  protocols       VaccineProtocol[]
+  preventives     PreventiveCare[]
   vetHours        VetHours[]
   absences        VetAbsence[]
   waitlist        WaitlistEntry[]
@@ -401,6 +440,11 @@ model Patient {
   weights      WeightEntry[]
   records      MedicalRecord[]
   documents    ClinicalDocument[]
+  prescriptions Prescription[]
+  vaccinations Vaccination[]
+  vaccinePlans VaccinePlanItem[]
+  preventives  PreventiveCare[]
+  charges      VisitCharge[]
 
   @@index([clinicId])
   @@index([clinicId, name])
@@ -460,25 +504,30 @@ model MedicalRecordVersion {
 }
 
 model ClinicalDocument {
-  id         String    @id @default(cuid())
-  clinicId   String
-  clientId   String?
-  patientId  String?
-  uploadedBy String?
-  kind       String
-  title      String
-  fileName   String
-  mimeType   String
-  filePath   String
-  deletedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  id            String    @id @default(cuid())
+  clinicId      String
+  clientId      String?
+  patientId     String?
+  visitId       String?
+  vaccinationId String?
+  uploadedBy    String?
+  kind          String
+  title         String
+  fileName      String
+  mimeType      String
+  filePath      String
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
 
-  clinic  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  client  Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  patient Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client      Client?      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  patient     Patient?     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visit       Visit?       @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  vaccination Vaccination? @relation(fields: [vaccinationId], references: [id], onDelete: SetNull)
 
   @@index([clinicId, patientId])
   @@index([clientId])
+  @@index([visitId])
 }
 
 model Consent {
@@ -584,25 +633,236 @@ model WaitlistEntry {
 }
 
 model Visit {
-  id            String   @id @default(cuid())
-  clinicId      String
-  patientId     String
-  appointmentId String?  @unique
-  vetId         String
-  visitedAt     DateTime
-  complaint     String
-  diagnosis     String
-  treatment     String
-  weightKg      Decimal? @db.Decimal(6, 2)
-  createdAt     DateTime @default(now())
+  id                     String      @id @default(cuid())
+  clinicId               String
+  patientId              String
+  appointmentId          String?     @unique
+  vetId                  String
+  visitedAt              DateTime
+  visitType              String      @default("Konsultë")
+  complaint              String
+  anamnesis              String      @default("")
+  diagnosis              String
+  preliminaryDiagnosis   String      @default("")
+  treatment              String
+  recommendations        String      @default("")
+  medicationsNote        String      @default("")
+  physicalExam           String      @default("")
+  clinicalFindings       String      @default("")
+  soapSubjective         String      @default("")
+  soapObjective          String      @default("")
+  soapAssessment         String      @default("")
+  soapPlan               String      @default("")
+  weightKg               Decimal?    @db.Decimal(6, 2)
+  temperatureC           Decimal?    @db.Decimal(4, 1)
+  heartRate              Int?
+  respiratoryRate        Int?
+  nextCheckAt            DateTime?
+  status                 VisitStatus @default(DRAFT)
+  finalizedAt            DateTime?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
 
-  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  appointment Appointment? @relation(fields: [appointmentId], references: [id])
-  vet         User         @relation(fields: [vetId], references: [id])
+  clinic        Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient       Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment   Appointment?     @relation(fields: [appointmentId], references: [id])
+  vet           User             @relation(fields: [vetId], references: [id])
+  addenda       VisitAddendum[]
+  documents     ClinicalDocument[]
+  prescriptions Prescription[]
+  charges       VisitCharge[]
+  vaccinations  Vaccination[]
+  preventives   PreventiveCare[]
 
   @@index([clinicId, visitedAt])
   @@index([patientId])
+}
+
+model VisitAddendum {
+  id        String   @id @default(cuid())
+  clinicId  String
+  visitId   String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId, createdAt])
+}
+
+model VaccineProtocol {
+  id           String    @id @default(cuid())
+  clinicId     String
+  name         String
+  species      Species
+  approvedAt   DateTime?
+  approvedById String?
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  clinic     Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  approvedBy User?                 @relation(fields: [approvedById], references: [id], onDelete: SetNull)
+  doses      VaccineProtocolDose[]
+  plans      VaccinePlanItem[]
+
+  @@index([clinicId, species])
+}
+
+model VaccineProtocolDose {
+  id           String @id @default(cuid())
+  protocolId   String
+  vaccineType  String
+  sequence     Int
+  ageWeeks     Int?
+  intervalDays Int?
+
+  protocol VaccineProtocol @relation(fields: [protocolId], references: [id], onDelete: Cascade)
+
+  @@index([protocolId, sequence])
+}
+
+model Vaccination {
+  id             String    @id @default(cuid())
+  clinicId       String
+  patientId      String
+  visitId        String?
+  vetId          String
+  vaccineType    String
+  manufacturer   String
+  lotNumber      String
+  administeredAt DateTime
+  nextDoseAt     DateTime?
+  expiresAt      DateTime?
+  notes          String?
+  createdAt      DateTime  @default(now())
+
+  clinic    Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient   Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visit     Visit?             @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  vet       User               @relation(fields: [vetId], references: [id])
+  documents ClinicalDocument[]
+
+  @@index([clinicId, nextDoseAt])
+  @@index([patientId, administeredAt])
+}
+
+model VaccinePlanItem {
+  id          String            @id @default(cuid())
+  clinicId    String
+  patientId   String
+  protocolId  String?
+  vaccineType String
+  dueAt       DateTime
+  status      VaccinePlanStatus @default(PROPOSED)
+  approvedAt  DateTime?
+  createdAt   DateTime          @default(now())
+
+  clinic   Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient  Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  protocol VaccineProtocol? @relation(fields: [protocolId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, status, dueAt])
+  @@index([patientId])
+}
+
+model Prescription {
+  id        String             @id @default(cuid())
+  clinicId  String
+  patientId String
+  visitId   String?
+  vetId     String
+  status    PrescriptionStatus @default(DRAFT)
+  notes     String?
+  issuedAt  DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  clinic  Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visit   Visit?             @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  vet     User               @relation(fields: [vetId], references: [id])
+  items   PrescriptionItem[]
+
+  @@index([clinicId, createdAt])
+  @@index([patientId])
+}
+
+model PrescriptionItem {
+  id             String @id @default(cuid())
+  prescriptionId String
+  medication     String
+  dose           String
+  form           String
+  frequency      String
+  duration       String
+  instructions   String
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([prescriptionId])
+}
+
+model PreventiveCare {
+  id         String         @id @default(cuid())
+  clinicId   String
+  patientId  String
+  visitId    String?
+  vetId      String
+  kind       PreventiveKind
+  product    String
+  dose       String
+  givenAt    DateTime
+  nextDueAt  DateTime?
+  notes      String?
+  createdAt  DateTime       @default(now())
+
+  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visit   Visit?  @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  vet     User    @relation(fields: [vetId], references: [id])
+
+  @@index([clinicId, kind, nextDueAt])
+  @@index([patientId])
+}
+
+model InventoryItem {
+  id        String  @id @default(cuid())
+  clinicId  String
+  name      String
+  unit      String  @default("copë")
+  quantity  Decimal @db.Decimal(12, 2)
+  priceAll  Decimal @db.Decimal(12, 2)
+  active    Boolean @default(true)
+
+  clinic  Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  charges VisitCharge[]
+
+  @@index([clinicId, name])
+}
+
+model VisitCharge {
+  id              String     @id @default(cuid())
+  clinicId        String
+  visitId         String
+  patientId       String
+  kind            ChargeKind
+  description     String
+  quantity        Decimal    @db.Decimal(12, 2)
+  unitPrice       Decimal    @db.Decimal(12, 2)
+  serviceId       String?
+  inventoryItemId String?
+  invoiceId       String?
+  createdAt       DateTime   @default(now())
+
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  visit         Visit          @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  invoice       Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([visitId])
+  @@index([clinicId, invoiceId])
 }
 
 model Invoice {
@@ -623,6 +883,7 @@ model Invoice {
   client  Client        @relation(fields: [clientId], references: [id])
   patient Patient?      @relation(fields: [patientId], references: [id])
   items   InvoiceItem[]
+  charges VisitCharge[]
 
   @@unique([clinicId, number])
   @@index([clinicId, status])

@@ -29,9 +29,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       vetId: appointment.vetId,
       visitedAt: new Date(),
       complaint: appointment.reason,
-      diagnosis: "Në vlerësim",
-      treatment: "Vizita u hap nga kalendari.",
+      diagnosis: "",
+      treatment: "",
       weightKg: appointment.patient.weightKg,
+      status: "DRAFT",
     },
   });
 

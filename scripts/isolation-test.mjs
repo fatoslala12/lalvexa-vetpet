@@ -167,6 +167,84 @@ check("QR publik nuk tregon mikroçipin", !publicHtml.includes("99100"), "mikroc
 const chartNoAuth = await fetch(`${base}/pacientet/${lunaPatientId ?? "missing"}`, { redirect: "manual" });
 check("Kartela e plotë kërkon hyrje", chartNoAuth.status === 307 || chartNoAuth.status === 302, String(chartNoAuth.status));
 
+const vet = await login("arben.kola@luna.vet");
+const lunaPatients = await get("/api/search?q=Luna", luna);
+const clinicalPatientId = lunaPatients.data.results?.find((hit) => hit.type === "Pacient")?.id;
+
+const receptionVisit = await post("/api/visits", reception, { patientId: clinicalPatientId, complaint: "Provë recepsioni" });
+check("Recepsioni nuk hap vizitë mjekësore", receptionVisit.status === 403, String(receptionVisit.status));
+
+const ownerRx = await post("/api/prescriptions", owner, {
+  patientId: clinicalPatientId,
+  issue: true,
+  items: [{ medication: "Provë", dose: "1", form: "tabletë", frequency: "1 herë", duration: "1 ditë", instructions: "Provë" }],
+});
+check("Pronari nuk lëshon recetë", ownerRx.status === 403, String(ownerRx.status));
+
+if (clinicalPatientId) {
+  const draft = await post("/api/visits", vet, { patientId: clinicalPatientId, visitType: "Konsultë", complaint: "Provë klinike izolimi" });
+  check("Veterineri hap vizitë draft pa diagnozë", draft.status === 200 && draft.data.visit?.status === "DRAFT" && draft.data.visit?.diagnosis === "", JSON.stringify(draft.data).slice(0, 180));
+  const visitId = draft.data.visit?.id;
+  if (visitId) {
+    const cross = await fetch(`${base}/api/visits/${visitId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", cookie: drin, "Sec-Fetch-Site": "same-origin" },
+      body: JSON.stringify({ complaint: "Hack" }),
+    });
+    check("Drin nuk ndryshon vizitën e Lunës", cross.status === 404, String(cross.status));
+
+    const early = await post(`/api/visits/${visitId}/finalize`, vet, {});
+    check("Finalizimi kërkon diagnozë të shkruar", early.status === 400, String(early.status));
+
+    const saved = await fetch(`${base}/api/visits/${visitId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", cookie: vet, "Sec-Fetch-Site": "same-origin" },
+      body: JSON.stringify({ diagnosis: "Diagnozë e shkruar nga veterineri", treatment: "Plan i shkruar nga veterineri", soapSubjective: "Ankesë" }),
+    });
+    check("Drafti ruhet automatikisht", saved.status === 200, String(saved.status));
+
+    const finalized = await post(`/api/visits/${visitId}/finalize`, vet, {});
+    check("Veterineri finalizon vizitën", finalized.status === 200 && finalized.data.visit?.status === "FINALIZED", JSON.stringify(finalized.data).slice(0, 160));
+
+    const silent = await fetch(`${base}/api/visits/${visitId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", cookie: vet, "Sec-Fetch-Site": "same-origin" },
+      body: JSON.stringify({ diagnosis: "Ndryshim i fshehtë" }),
+    });
+    check("Vizita e finalizuar nuk ndryshohet në heshtje", silent.status === 409, String(silent.status));
+
+    const addendum = await post(`/api/visits/${visitId}/addenda`, vet, { body: "Shtesë e dokumentuar për korrigjim." });
+    check("Korrigjimi ruhet si shtesë", addendum.status === 200 && addendum.data.addendum?.id, JSON.stringify(addendum.data).slice(0, 120));
+
+    const missingDose = await post("/api/prescriptions", vet, {
+      patientId: clinicalPatientId,
+      visitId,
+      issue: true,
+      items: [{ medication: "Provë", form: "tabletë", frequency: "1 herë", duration: "1 ditë", instructions: "Provë" }],
+    });
+    check("Receta pa dozë refuzohet", missingDose.status === 400, String(missingDose.status));
+
+    const rx = await post("/api/prescriptions", vet, {
+      patientId: clinicalPatientId,
+      visitId,
+      issue: true,
+      items: [{ medication: "Provë", dose: "5 mg", form: "tabletë", frequency: "çdo 12 orë", duration: "3 ditë", instructions: "Me ushqim" }],
+    });
+    check("Veterineri lëshon recetë me dozë të vetën", rx.status === 200 && rx.data.prescription?.status === "ISSUED", JSON.stringify(rx.data).slice(0, 140));
+    if (rx.data.prescription?.id) {
+      const pdf = await fetch(`${base}/api/prescriptions/${rx.data.prescription.id}/pdf`, { headers: { cookie: vet } });
+      check("PDF e recetës lëshohet për stafin", pdf.status === 200 && (pdf.headers.get("content-type") ?? "").includes("pdf"), String(pdf.status));
+      const ownerPdf = await fetch(`${base}/api/prescriptions/${rx.data.prescription.id}/pdf`, { headers: { cookie: owner } });
+      check("Pronari nuk shkarkon recetën e stafit", ownerPdf.status === 403, String(ownerPdf.status));
+      const drinPdf = await fetch(`${base}/api/prescriptions/${rx.data.prescription.id}/pdf`, { headers: { cookie: drin } });
+      check("Drin nuk shkarkon recetën e Lunës", drinPdf.status === 404, String(drinPdf.status));
+    }
+  }
+}
+
+const unapprovedPlan = await post("/api/vaccine-plans", vet, { patientId: clinicalPatientId, protocolId: "missing" });
+check("Plani i vaksinimit nuk gjenerohet pa skemë", unapprovedPlan.status === 404 || unapprovedPlan.status === 400, String(unapprovedPlan.status));
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

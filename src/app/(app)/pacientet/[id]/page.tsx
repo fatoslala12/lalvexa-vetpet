@@ -57,6 +57,9 @@ async function PatientBody({
       client: true,
       primaryVet: true,
       visits: { orderBy: { visitedAt: "desc" }, include: { vet: true } },
+      vaccinations: { orderBy: { administeredAt: "desc" }, include: { vet: true } },
+      prescriptions: { orderBy: { createdAt: "desc" }, include: { items: true, vet: true } },
+      preventives: { orderBy: { givenAt: "desc" }, include: { vet: true } },
       appointments: { orderBy: { startsAt: "desc" }, take: 12 },
       invoices: { include: { items: true }, orderBy: { issuedAt: "desc" } },
       weights: { orderBy: { measuredAt: "desc" } },
@@ -273,16 +276,48 @@ async function PatientBody({
       {kindForTab[tab] && (
         <div className="space-y-3">
           {showClinical && userCan(user, "clinical_records", "CREATE") && <RecordForm patientId={patient.id} defaultKind={kindForTab[tab]} />}
-          {tab === "vizitat" && patient.visits.map((visit) => (
-            <Card key={visit.id} className="border-0 shadow-sm">
+          {tab === "vaksinat" && showClinical && patient.vaccinations.map((item) => (
+            <Card key={item.id} className="border-0 shadow-sm">
               <CardContent className="space-y-1 pt-4 text-sm">
-                <p className="font-medium">{visit.complaint}</p>
-                <p>{showClinical ? visit.diagnosis : "Diagnoza kërkon leje klinike."}</p>
-                <p className="text-xs text-muted-foreground">{formatDateTime(visit.visitedAt)} · {visit.vet.fullName}</p>
+                <p className="font-medium">{item.vaccineType}</p>
+                <p>{item.manufacturer} · lot {item.lotNumber} · {item.vet.fullName}</p>
+                <p className="text-xs text-muted-foreground">{formatDate(item.administeredAt)} · doza pasuese {item.nextDoseAt ? formatDate(item.nextDoseAt) : "—"}</p>
               </CardContent>
             </Card>
           ))}
-          {filtered.length === 0 && (tab !== "vizitat" || patient.visits.length === 0) && (
+          {tab === "recetat" && showClinical && patient.prescriptions.map((item) => (
+            <Card key={item.id} className="border-0 shadow-sm">
+              <CardContent className="space-y-1 pt-4 text-sm">
+                <p className="font-medium">{item.items.map((entry) => entry.medication).join(", ")}</p>
+                <p>{item.vet.fullName} · {item.status === "ISSUED" ? "E lëshuar" : "Draft"}</p>
+                {item.status === "ISSUED" && <a className="text-primary" href={`/api/prescriptions/${item.id}/pdf`}>PDF e recetës</a>}
+              </CardContent>
+            </Card>
+          ))}
+          {tab === "trajtimet" && showClinical && patient.preventives.map((item) => (
+            <Card key={item.id} className="border-0 shadow-sm">
+              <CardContent className="space-y-1 pt-4 text-sm">
+                <p className="font-medium">{item.product} · {item.dose}</p>
+                <p className="text-xs text-muted-foreground">{formatDate(item.givenAt)} · {item.vet.fullName}</p>
+              </CardContent>
+            </Card>
+          ))}
+          {tab === "vizitat" && patient.visits.map((visit) => (
+            <Link key={visit.id} href={`/vizitat/${visit.id}`} className="block">
+              <Card className="border-0 shadow-sm">
+                <CardContent className="space-y-1 pt-4 text-sm">
+                  <p className="font-medium">{visit.complaint}</p>
+                  <p>{showClinical ? (visit.diagnosis || "Pa diagnozë të finalizuar") : "Diagnoza kërkon leje klinike."}</p>
+                  <p className="text-xs text-muted-foreground">{formatDateTime(visit.visitedAt)} · {visit.vet.fullName}</p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+          {filtered.length === 0
+            && (tab !== "vizitat" || patient.visits.length === 0)
+            && (tab !== "vaksinat" || patient.vaccinations.length === 0)
+            && (tab !== "recetat" || patient.prescriptions.length === 0)
+            && (tab !== "trajtimet" || patient.preventives.length === 0) && (
             <p className="text-sm text-muted-foreground">Nuk ka shënime në këtë seksion.</p>
           )}
           {filtered.map((record) => (

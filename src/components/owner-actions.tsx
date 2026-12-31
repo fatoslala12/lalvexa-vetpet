@@ -123,7 +123,7 @@ export function ConsentForm({ clientId }: { clientId: string }) {
   );
 }
 
-export function DocumentUpload({ patientId, clientId }: { patientId?: string; clientId?: string }) {
+export function DocumentUpload({ patientId, clientId, visitId, vaccinationId }: { patientId?: string; clientId?: string; visitId?: string; vaccinationId?: string }) {
   const router = useRouter();
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +131,8 @@ export function DocumentUpload({ patientId, clientId }: { patientId?: string; cl
     const form = new FormData(formEl);
     if (patientId) form.set("patientId", patientId);
     if (clientId) form.set("clientId", clientId);
+    if (visitId) form.set("visitId", visitId);
+    if (vaccinationId) form.set("vaccinationId", vaccinationId);
     const response = await fetch("/api/documents", { method: "POST", body: form });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {

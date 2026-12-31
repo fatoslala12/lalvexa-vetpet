@@ -10,6 +10,8 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const patientId = String(form.get("patientId") ?? "");
   const clientId = String(form.get("clientId") ?? "");
+  const visitId = String(form.get("visitId") ?? "");
+  const vaccinationId = String(form.get("vaccinationId") ?? "");
   const title = String(form.get("title") ?? "").trim();
   const kind = String(form.get("kind") ?? "Dokument").trim() || "Dokument";
   const file = form.get("file");
@@ -33,6 +35,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Dokumenti duhet të lidhet me një pronar ose kafshë." }, { status: 400 });
   }
 
+  if (visitId) {
+    const visit = await prisma.visit.findFirst({
+      where: { id: visitId, clinicId: auth.user.clinicId, ...(patientId ? { patientId } : {}) },
+    });
+    if (!visit) return NextResponse.json({ error: "Vizita nuk u gjet." }, { status: 404 });
+  }
+  if (vaccinationId) {
+    const vaccination = await prisma.vaccination.findFirst({
+      where: { id: vaccinationId, clinicId: auth.user.clinicId, ...(patientId ? { patientId } : {}) },
+    });
+    if (!vaccination) return NextResponse.json({ error: "Vaksinimi nuk u gjet." }, { status: 404 });
+  }
+
   try {
     const saved = await saveClinicFile(auth.user.clinicId, patientId ? `patients/${patientId}` : `clients/${clientId}`, file, "document");
     const document = await prisma.clinicalDocument.create({
@@ -40,6 +55,8 @@ export async function POST(request: Request) {
         clinicId: auth.user.clinicId,
         patientId: patientId || null,
         clientId: clientId || null,
+        visitId: visitId || null,
+        vaccinationId: vaccinationId || null,
         uploadedBy: auth.user.id,
         kind,
         title,

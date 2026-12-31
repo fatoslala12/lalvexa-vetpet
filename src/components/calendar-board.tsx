@@ -213,7 +213,7 @@ export function CalendarBoard({
       toast.error(data.error ?? "Vizita nuk u hap.");
       return;
     }
-    router.push(`/pacientet/${data.patientId}?tab=vizitat`);
+    router.push(`/vizitat/${data.visit.id}`);
   }
 
   async function addWaitlist(event: React.FormEvent<HTMLFormElement>) {

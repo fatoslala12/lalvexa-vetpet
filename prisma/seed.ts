@@ -62,7 +62,17 @@ async function main() {
   await prisma.permissionGrant.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.invoiceItem.deleteMany();
+  await prisma.visitCharge.deleteMany();
   await prisma.invoice.deleteMany();
+  await prisma.prescriptionItem.deleteMany();
+  await prisma.prescription.deleteMany();
+  await prisma.vaccination.deleteMany();
+  await prisma.vaccinePlanItem.deleteMany();
+  await prisma.vaccineProtocolDose.deleteMany();
+  await prisma.vaccineProtocol.deleteMany();
+  await prisma.preventiveCare.deleteMany();
+  await prisma.visitAddendum.deleteMany();
+  await prisma.inventoryItem.deleteMany();
   await prisma.visit.deleteMany();
   await prisma.waitlistEntry.deleteMany();
   await prisma.vetAbsence.deleteMany();
@@ -360,6 +370,8 @@ async function main() {
           diagnosis: "Gjendje e qëndrueshme",
           treatment: "Këshillim dhe terapi mbështetëse",
           weightKg: patients[patientIndex].weightKg,
+          status: "FINALIZED",
+          finalizedAt: startsAt,
         },
       });
     }
@@ -378,6 +390,8 @@ async function main() {
         diagnosis: "Pa gjetje akute",
         treatment: "Ndjekje rutinë",
         weightKg: patient.weightKg,
+        status: "FINALIZED",
+        finalizedAt: startsAt,
       },
     });
     await prisma.appointment.create({
@@ -609,6 +623,70 @@ async function main() {
       altContactName: "Bledi Leka",
       altContactPhone: "+355 69 401 2202",
       preferSms: true,
+    },
+  });
+
+  const protocol = await prisma.vaccineProtocol.create({
+    data: {
+      clinicId: luna.id,
+      name: "Skema bazë e qenit",
+      species: "DOG",
+      approvedAt: new Date(),
+      approvedById: vet.id,
+      doses: {
+        create: [
+          { vaccineType: "Polivalente", sequence: 1, ageWeeks: 8 },
+          { vaccineType: "Polivalente rapel", sequence: 2, intervalDays: 21 },
+        ],
+      },
+    },
+  });
+  await prisma.inventoryItem.createMany({
+    data: [
+      { clinicId: luna.id, name: "Antiparazitar i jashtëm", unit: "pipetë", quantity: 24, priceAll: 1800 },
+      { clinicId: luna.id, name: "Fashë sterile", unit: "copë", quantity: 40, priceAll: 250 },
+    ],
+  });
+  await prisma.vaccination.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[0].id,
+      vetId: vet.id,
+      vaccineType: "Tërbim",
+      manufacturer: "Nobivac",
+      lotNumber: "RB-4412",
+      administeredAt: atTirane(-40, 11),
+      nextDoseAt: atTirane(325, 11),
+      expiresAt: atTirane(200, 11),
+      notes: "Certifikatë e ruajtur në kartelë",
+    },
+  });
+  await prisma.vaccinePlanItem.createMany({
+    data: [
+      { clinicId: luna.id, patientId: patients[1].id, protocolId: protocol.id, vaccineType: "Polivalente", dueAt: atTirane(-4, 10), status: "APPROVED", approvedAt: atTirane(-20, 10) },
+      { clinicId: luna.id, patientId: patients[2].id, protocolId: protocol.id, vaccineType: "Polivalente", dueAt: atTirane(12, 10), status: "APPROVED", approvedAt: atTirane(-2, 10) },
+      { clinicId: luna.id, patientId: patients[3].id, protocolId: protocol.id, vaccineType: "Tërbim", dueAt: atTirane(50, 10), status: "APPROVED", approvedAt: atTirane(-1, 10) },
+      { clinicId: luna.id, patientId: patients[0].id, protocolId: protocol.id, vaccineType: "Polivalente rapel", dueAt: atTirane(18, 10), status: "PROPOSED" },
+    ],
+  });
+  await prisma.preventiveCare.createMany({
+    data: [
+      { clinicId: luna.id, patientId: patients[0].id, vetId: vet.id, kind: "DEWORMING", product: "Drontal", dose: "1 tabletë, e vendosur nga veterineri", givenAt: atTirane(-15, 9), nextDueAt: atTirane(75, 9) },
+      { clinicId: luna.id, patientId: patients[1].id, vetId: vet.id, kind: "ANTIPARASITIC", product: "Antiparazitar i jashtëm", dose: "1 pipetë, e vendosur nga veterineri", givenAt: atTirane(-8, 9), nextDueAt: atTirane(22, 9) },
+      { clinicId: luna.id, patientId: patients[2].id, vetId: vet.id, kind: "PERIODIC", product: "Kontroll vjetor", dose: "Pa medikament", givenAt: atTirane(-30, 9), nextDueAt: atTirane(335, 9) },
+    ],
+  });
+  await prisma.visit.create({
+    data: {
+      clinicId: luna.id,
+      patientId: patients[0].id,
+      vetId: vet.id,
+      visitedAt: new Date(),
+      visitType: "Konsultë",
+      complaint: "Kontroll pas vaksinimit",
+      diagnosis: "",
+      treatment: "",
+      status: "DRAFT",
     },
   });
 
