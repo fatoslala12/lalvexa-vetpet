@@ -447,6 +447,49 @@ if (clinicalPatientId && barcode.data.item?.id) {
   }
 }
 
+const ownerFinance = await fetch(`${base}/faturat`, { headers: { cookie: owner }, redirect: "manual" });
+const ownerFinanceText = ownerFinance.status === 200 ? await ownerFinance.text() : "";
+check("Pronari nuk hap financat e klinikës", ownerFinance.status !== 200 || !ownerFinanceText.includes("Katalogu i shërbimeve"), String(ownerFinance.status));
+
+const unpaidPage = await fetch(`${base}/faturat`, { headers: { cookie: finance } });
+const unpaidText = await unpaidPage.text();
+check("Financa hap modulin financiar", unpaidPage.status === 200 && unpaidText.includes("Detyrimet e papaguara") && unpaidText.includes("E pafiskalizuar"), String(unpaidPage.status));
+
+const receptionDiscount = await post("/api/invoices/missing/discount", reception, { discountAmount: 100, reason: "Provë zbritjeje" });
+check("Recepsioni nuk jep zbritje", receptionDiscount.status === 403, String(receptionDiscount.status));
+const fiscal = await post("/api/fiscalization", finance, {});
+check("Fiskalizimi mbetet i bllokuar pa integrim të autorizuar", fiscal.status === 409, String(fiscal.status));
+
+const estimate = await post("/api/estimates", finance, {
+  clientId: (await get("/api/search?q=Ana", finance)).data.results?.find((hit) => hit.type === "Klient")?.id,
+  validUntil: "2027-01-20",
+  lines: [{ description: "Kontroll klinik", quantity: 1, unitPrice: 2500, taxRate: 0 }],
+});
+check("Financa krijon preventiv", estimate.status === 200 && estimate.data.estimate?.number, JSON.stringify(estimate.data).slice(0, 140));
+if (estimate.data.estimate?.id) {
+  const pdf = await fetch(`${base}/api/estimates/${estimate.data.estimate.id}/pdf`, { headers: { cookie: finance } });
+  check("PDF e preventivit lëshohet", pdf.status === 200 && (pdf.headers.get("content-type") ?? "").includes("pdf"), String(pdf.status));
+  const converted = await post(`/api/estimates/${estimate.data.estimate.id}/convert`, finance, {});
+  check("Preventivi kthehet në draft fature", converted.status === 200 && converted.data.invoice?.status === "DRAFT", JSON.stringify(converted.data).slice(0, 140));
+  if (converted.data.invoice?.id) {
+    const issued = await post(`/api/invoices/${converted.data.invoice.id}/issue`, finance, {});
+    const partial = issued.status === 200
+      ? await post(`/api/invoices/${converted.data.invoice.id}/pay`, finance, { amount: 1000, method: "CARD" })
+      : { status: 0, data: {} };
+    check("Pagesa e pjesshme ruan detyrimin", partial.status === 200 && partial.data.invoice?.status === "ISSUED", JSON.stringify(partial.data).slice(0, 140));
+    const invoicePdf = await fetch(`${base}/api/invoices/${converted.data.invoice.id}/pdf`, { headers: { cookie: finance } });
+    const invoiceText = invoicePdf.status === 200 ? "pdf" : "";
+    check("PDF e faturës së brendshme lëshohet", invoicePdf.status === 200 && invoiceText === "pdf", String(invoicePdf.status));
+  }
+}
+
+const drinFinance = await post("/api/estimates", drin, {
+  clientId: "missing",
+  validUntil: "2027-01-20",
+  lines: [{ description: "Provë", quantity: 1, unitPrice: 100 }],
+});
+check("Drin nuk krijon preventiv me klient të Lunës", drinFinance.status === 403 || drinFinance.status === 404, String(drinFinance.status));
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

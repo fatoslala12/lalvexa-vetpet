@@ -99,11 +99,11 @@ export function InvoiceFromVisitButton({ visitId }: { visitId: string }) {
           toast.error(result.data.error ?? "Fatura nuk u krijua.");
           return;
         }
-        toast.success(`Fatura ${result.data.invoice.number} u krijua.`);
+        toast.success(`Drafti ${result.data.invoice.number} u krijua.`);
         router.refresh();
       }}
     >
-      Krijo faturë nga vizita
+      Krijo draftin e faturës
     </Button>
   );
 }

@@ -64,6 +64,8 @@ export async function POST(request: Request) {
           dueAt: issuedAt,
           paidAt: issuedAt,
           taxTotal: totals.tax,
+          paidAmount: totals.gross,
+          fiscalState: "NOT_FISCALIZED",
           notes: "Shitje Pet Shop",
           items: {
             create: prepared.map((line) => {
@@ -76,6 +78,20 @@ export async function POST(request: Request) {
               };
             }),
           },
+        },
+      });
+      const cash = await tx.cashSession.findFirst({ where: { clinicId: auth.user.clinicId!, status: "OPEN" }, orderBy: { openedAt: "desc" } });
+      const paymentCount = await tx.payment.count({ where: { clinicId: auth.user.clinicId! } });
+      await tx.payment.create({
+        data: {
+          clinicId: auth.user.clinicId!,
+          invoiceId: invoice.id,
+          actorId: auth.user.id,
+          cashSessionId: cash?.id,
+          number: `MP-${issuedAt.getFullYear()}-${String(paymentCount + 1).padStart(4, "0")}`,
+          method: "CASH",
+          amount: totals.gross,
+          note: `Shitje Pet Shop ${invoice.number}`,
         },
       });
       const created = await tx.posSale.create({

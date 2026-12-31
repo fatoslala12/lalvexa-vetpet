@@ -18,6 +18,7 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Vaccine Center, skema të miratuara nga veterineri, receta me PDF dhe kujdes parandalues
 - Kirurgji, tabelë hospitalizimi, laborator me barkod e PDF, radiografi dhe ekografi
 - Farmaci dhe magazinë me lote, FEFO, furnizime, inventarizim dhe Pet Shop opsional
+- Financa me katalog, preventivë, fatura të brendshme, pagesa, arkë dhe raporte. Dokumentet nuk paraqiten si fatura të fiskalizuara
 - Kalendar ditor, javor, mujor, listë dhe sipas veterinerit, kabinetit e degës
 - Sallë pritjeje për recepsionin dhe monitor publik pa të dhëna të pronarit
 - Pronarë me kontakt alternativ, preferenca komunikimi, pëlqime dhe dokumente

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { assertSameOrigin } from "@/lib/csrf";
 import { writeAudit } from "@/lib/audit";
 import { canApproveClinical } from "@/lib/clinical";
+import { createVisitDraft, FinanceError } from "@/lib/finance";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!assertSameOrigin(request)) return NextResponse.json({ error: "Kërkesa u refuzua." }, { status: 403 });
@@ -42,13 +43,22 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       versions: { create: { version: 1, authorId: auth.user.id, snapshot: { diagnosis: visit.diagnosis, treatment: visit.treatment } } },
     },
   });
+  let invoice = null;
+  const charges = await prisma.visitCharge.count({ where: { visitId: visit.id, invoiceId: null } });
+  if (charges > 0) {
+    try {
+      invoice = await prisma.$transaction((tx) => createVisitDraft(tx, { clinicId: auth.user.clinicId!, visitId: visit.id }));
+    } catch (error) {
+      if (!(error instanceof FinanceError)) throw error;
+    }
+  }
   await writeAudit({
     clinicId: auth.user.clinicId,
     actorId: auth.user.id,
     action: "APPROVE",
     resource: "clinical_records",
     resourceId: visit.id,
-    meta: { finalized: true },
+    meta: { finalized: true, invoiceId: invoice?.id ?? null },
   });
-  return NextResponse.json({ visit: updated });
+  return NextResponse.json({ visit: updated, invoice });
 }

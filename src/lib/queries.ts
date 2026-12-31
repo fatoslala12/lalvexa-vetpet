@@ -58,7 +58,7 @@ export async function getDashboardData(clinicId: string) {
 
   const outstanding = invoices
     .filter((invoice) => invoice.status === "ISSUED" || invoice.status === "OVERDUE")
-    .reduce((sum, invoice) => sum + invoiceTotal(invoice.items), 0);
+    .reduce((sum, invoice) => sum + Math.max(0, invoiceTotal(invoice.items, invoice.discountAmount) - Number(invoice.paidAmount)), 0);
 
   const revenueSeries = Array.from({ length: 14 }, (_, index) => {
     const dayStart = addDays(start, index - 13);
@@ -109,9 +109,13 @@ export async function getDashboardData(clinicId: string) {
   };
 }
 
-export function invoiceTotal(items: { quantity: number; unitPrice: { toString(): string } | number; taxRate?: { toString(): string } | number | null }[]) {
-  return items.reduce((sum, item) => {
+export function invoiceTotal(
+  items: { quantity: number; unitPrice: { toString(): string } | number; taxRate?: { toString(): string } | number | null }[],
+  discountAmount: { toString(): string } | number | null = 0,
+) {
+  const gross = items.reduce((sum, item) => {
     const net = item.quantity * Number(item.unitPrice);
     return sum + net + net * (Number(item.taxRate ?? 0) / 100);
   }, 0);
+  return Math.max(0, gross - Number(discountAmount ?? 0));
 }

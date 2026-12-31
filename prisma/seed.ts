@@ -73,6 +73,14 @@ async function main() {
   await prisma.passwordReset.deleteMany();
   await prisma.permissionGrant.deleteMany();
   await prisma.notification.deleteMany();
+  await prisma.refund.deleteMany();
+  await prisma.payment.deleteMany();
+  await prisma.expense.deleteMany();
+  await prisma.cashSession.deleteMany();
+  await prisma.estimateLine.deleteMany();
+  await prisma.estimate.deleteMany();
+  await prisma.servicePackageLine.deleteMany();
+  await prisma.servicePackage.deleteMany();
   await prisma.invoiceItem.deleteMany();
   await prisma.visitCharge.deleteMany();
   await prisma.posSaleLine.deleteMany();
@@ -489,6 +497,8 @@ async function main() {
         issuedAt,
         dueAt: atTirane(row.days + 7, 17, 0),
         paidAt: row.status === "PAID" ? issuedAt : null,
+        paidAmount: row.status === "PAID" ? row.items.reduce((sum, item) => sum + Number(item[1]) * Number(item[2]), 0) : 0,
+        fiscalState: "NOT_FISCALIZED",
         items: {
           create: row.items.map(([description, quantity, unitPrice]) => ({
             description: String(description),
@@ -500,6 +510,34 @@ async function main() {
     });
     seq += 1;
   }
+
+  await prisma.servicePackage.create({
+    data: {
+      clinicId: luna.id,
+      name: "Paketa kontrolli vjetor",
+      kind: "ANNUAL_CHECK",
+      priceAll: 4000,
+      lines: { create: [{ serviceId: kontroll.id }] },
+    },
+  });
+  await prisma.servicePackage.create({
+    data: {
+      clinicId: luna.id,
+      name: "Paketa vaksinimi",
+      kind: "VACCINATION",
+      priceAll: 1800,
+      lines: { create: [{ serviceId: vaksine.id }] },
+    },
+  });
+  await prisma.servicePackage.create({
+    data: {
+      clinicId: luna.id,
+      name: "Paketa kujdesi periodik",
+      kind: "PERIODIC",
+      priceAll: 3200,
+      lines: { create: [{ serviceId: kontroll.id }, { serviceId: vaksine.id }] },
+    },
+  });
 
   await prisma.appointment.create({
     data: {
@@ -562,6 +600,65 @@ async function main() {
       },
     ],
   });
+
+  const financeUser = await prisma.user.findFirst({ where: { email: "finance.luna@luna.vet" } });
+  const paidInvoices = await prisma.invoice.findMany({ where: { clinicId: luna.id, status: "PAID" }, orderBy: { issuedAt: "asc" } });
+  if (financeUser) {
+    const cash = await prisma.cashSession.create({
+      data: {
+        clinicId: luna.id,
+        branchId: lunaBranch.id,
+        openedById: financeUser.id,
+        openingFloat: 10000,
+        note: "Arka e ditës",
+      },
+    });
+    let paymentSeq = 1;
+    for (const invoice of paidInvoices) {
+      await prisma.payment.create({
+        data: {
+          clinicId: luna.id,
+          invoiceId: invoice.id,
+          actorId: financeUser.id,
+          cashSessionId: cash.id,
+          number: `MP-2026-${String(paymentSeq).padStart(4, "0")}`,
+          method: paymentSeq % 2 === 0 ? "CARD" : "CASH",
+          amount: invoice.paidAmount,
+          paidAt: invoice.paidAt ?? invoice.issuedAt,
+        },
+      });
+      paymentSeq += 1;
+    }
+    await prisma.expense.create({
+      data: {
+        clinicId: luna.id,
+        actorId: financeUser.id,
+        category: "Materiale",
+        description: "Furnizim dezinfektues",
+        amount: 4500,
+        method: "TRANSFER",
+        notes: "Shpenzim demonstrues",
+      },
+    });
+    await prisma.estimate.create({
+      data: {
+        clinicId: luna.id,
+        clientId: clients[0].id,
+        patientId: patients[0].id,
+        createdById: financeUser.id,
+        number: "PV-2026-0001",
+        status: "SENT",
+        notes: "Preventiv për kontroll dhe vaksinë",
+        validUntil: atTirane(14, 12),
+        lines: {
+          create: [
+            { serviceId: kontroll.id, description: "Kontroll klinik", quantity: 1, unitPrice: 2500, taxRate: 0 },
+            { serviceId: vaksine.id, description: "Vaksinë", quantity: 1, unitPrice: 1800, taxRate: 0 },
+          ],
+        },
+      },
+    });
+  }
 
   await prisma.documentTemplate.createMany({
     data: [
