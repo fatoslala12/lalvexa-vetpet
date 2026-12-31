@@ -1,8 +1,8 @@
 import type { Messages } from "./sq";
 
 export const en: Messages = {
-  appName: "VetLuna",
-  poweredBy: "Powered by LalVexa",
+  appName: "LalVexa VetPet",
+  poweredBy: "Technology for better care.",
   nav: {
     dashboard: "Dashboard",
     patients: "Patients",

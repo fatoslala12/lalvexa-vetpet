@@ -1,6 +1,6 @@
 export const sq = {
-  appName: "VetLuna",
-  poweredBy: "Powered by LalVexa",
+  appName: "LalVexa VetPet",
+  poweredBy: "Teknologji për një kujdes më të mirë.",
   nav: {
     dashboard: "Paneli",
     patients: "Pacientët",

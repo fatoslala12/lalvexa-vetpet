@@ -1,44 +1,55 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, patientScope, userCan } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Duhet të hysh në sistem." }, { status: 401 });
+  if (!user.clinicId || user.role === "SUPER_ADMIN") {
+    return NextResponse.json({ results: [] });
+  }
 
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (query.length < 2) return NextResponse.json({ results: [] });
 
+  const scope = patientScope(user);
   const [patients, clients, invoices] = await Promise.all([
-    prisma.patient.findMany({
-      where: {
-        clinicId: user.clinicId,
-        OR: [
-          { name: { contains: query, mode: "insensitive" } },
-          { breed: { contains: query, mode: "insensitive" } },
-          { microchip: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      take: 6,
-      include: { client: true },
-    }),
-    prisma.client.findMany({
-      where: {
-        clinicId: user.clinicId,
-        OR: [
-          { fullName: { contains: query, mode: "insensitive" } },
-          { phone: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      take: 6,
-    }),
-    prisma.invoice.findMany({
-      where: {
-        clinicId: user.clinicId,
-        number: { contains: query, mode: "insensitive" },
-      },
-      take: 4,
-    }),
+    userCan(user, "patients", "VIEW")
+      ? prisma.patient.findMany({
+          where: {
+            ...scope,
+            OR: [
+              { name: { contains: query, mode: "insensitive" } },
+              { breed: { contains: query, mode: "insensitive" } },
+              { microchip: { contains: query, mode: "insensitive" } },
+            ],
+          },
+          take: 6,
+          include: { client: true },
+        })
+      : Promise.resolve([]),
+    userCan(user, "clients", "VIEW") && user.role !== "PET_OWNER"
+      ? prisma.client.findMany({
+          where: {
+            clinicId: user.clinicId,
+            OR: [
+              { fullName: { contains: query, mode: "insensitive" } },
+              { phone: { contains: query, mode: "insensitive" } },
+            ],
+          },
+          take: 6,
+        })
+      : Promise.resolve([]),
+    userCan(user, "invoices", "VIEW")
+      ? prisma.invoice.findMany({
+          where: {
+            clinicId: user.clinicId,
+            ...(user.role === "PET_OWNER" ? { clientId: user.clientId ?? "__none__" } : {}),
+            number: { contains: query, mode: "insensitive" },
+          },
+          take: 4,
+        })
+      : Promise.resolve([]),
   ]);
 
   return NextResponse.json({
@@ -48,7 +59,7 @@ export async function GET(request: Request) {
         type: "Pacient",
         title: patient.name,
         subtitle: patient.client.fullName,
-        href: `/pacientet/${patient.id}`,
+        href: user.role === "PET_OWNER" ? `/portali/${patient.id}` : `/pacientet/${patient.id}`,
       })),
       ...clients.map((client) => ({
         id: client.id,
@@ -62,7 +73,7 @@ export async function GET(request: Request) {
         type: "Faturë",
         title: invoice.number,
         subtitle: invoice.status,
-        href: `/faturat`,
+        href: "/faturat",
       })),
     ],
   });

@@ -50,15 +50,24 @@ function atTirane(daysFromToday: number, hour: number, minute = 0) {
 }
 
 async function main() {
+  await prisma.auditLog.deleteMany();
+  await prisma.loginChallenge.deleteMany();
+  await prisma.passwordReset.deleteMany();
+  await prisma.permissionGrant.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.invoiceItem.deleteMany();
   await prisma.invoice.deleteMany();
   await prisma.visit.deleteMany();
   await prisma.appointment.deleteMany();
   await prisma.patient.deleteMany();
-  await prisma.client.deleteMany();
   await prisma.session.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.client.deleteMany();
+  await prisma.documentTemplate.deleteMany();
+  await prisma.clinicService.deleteMany();
+  await prisma.room.deleteMany();
+  await prisma.branch.deleteMany();
+  await prisma.subscription.deleteMany();
   await prisma.clinic.deleteMany();
 
   const passwordHash = await bcrypt.hash(demoPassword, 12);
@@ -67,10 +76,12 @@ async function main() {
     data: {
       name: "Klinika Veterinare Luna",
       slug: "luna",
+      nipt: "L12345678A",
       city: "Tiranë",
       address: "Rruga e Kavajës 128",
       phone: "+355 4 222 1188",
       email: "kontakt@luna.vet",
+      workingHours: { text: "Hën–Sht 08:00–20:00" },
     },
   });
 
@@ -78,10 +89,20 @@ async function main() {
     data: {
       name: "Klinika Veterinare Drin",
       slug: "drin",
+      nipt: "L87654321B",
       city: "Shkodër",
       address: "Rruga Kolë Idromeno 14",
       phone: "+355 22 400 210",
       email: "info@drin.vet",
+    },
+  });
+
+  await prisma.user.create({
+    data: {
+      email: "admin@lalvexa.al",
+      passwordHash,
+      fullName: "Administrator LalVexa",
+      role: "SUPER_ADMIN",
     },
   });
 
@@ -92,7 +113,7 @@ async function main() {
         email: "elira.hoxha@luna.vet",
         passwordHash,
         fullName: "Dr. Elira Hoxha",
-        role: "OWNER",
+        role: "CLINIC_ADMIN",
         phone: "+355 69 210 4411",
       },
     }),
@@ -112,7 +133,7 @@ async function main() {
         email: "mira.shehu@luna.vet",
         passwordHash,
         fullName: "Mira Shehu",
-        role: "NURSE",
+        role: "VET_ASSISTANT",
       },
     }),
     prisma.user.create({
@@ -380,6 +401,61 @@ async function main() {
         body: "Kontrollo materialet e dhomës 2 para turnit të pasdites.",
         href: "/paneli",
       },
+    ],
+  });
+
+  await prisma.user.createMany({
+    data: [
+      { clinicId: luna.id, email: "drejtues.luna@luna.vet", passwordHash, fullName: "Arta Leka", role: "CLINIC_DIRECTOR" },
+      { clinicId: luna.id, email: "lab.luna@luna.vet", passwordHash, fullName: "Gent Lab", role: "LAB_TECH" },
+      { clinicId: luna.id, email: "farmaci.luna@luna.vet", passwordHash, fullName: "Besa Farmaci", role: "PHARMACIST" },
+      { clinicId: luna.id, email: "finance.luna@luna.vet", passwordHash, fullName: "Ilir Financa", role: "FINANCE" },
+      { clinicId: drin.id, email: "admin.drin@drin.vet", passwordHash, fullName: "Mira Drin", role: "CLINIC_ADMIN" },
+      {
+        clinicId: luna.id,
+        clientId: clients[0].id,
+        email: "ana.leka@luna.vet",
+        passwordHash,
+        fullName: "Ana Leka",
+        role: "PET_OWNER",
+      },
+    ],
+  });
+
+  const lunaBranch = await prisma.branch.create({
+    data: { clinicId: luna.id, name: "Dega Kavaja", address: "Rruga e Kavajës 128", phone: luna.phone },
+  });
+  await prisma.branch.create({
+    data: { clinicId: luna.id, name: "Dega Blloku", address: "Rruga Ismail Qemali 12", phone: "+355 4 222 1190" },
+  });
+  await prisma.branch.create({
+    data: { clinicId: drin.id, name: "Dega Shkodër", address: drin.address, phone: drin.phone },
+  });
+  await prisma.room.createMany({
+    data: [
+      { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 1", kind: "Kabinet" },
+      { clinicId: luna.id, branchId: lunaBranch.id, name: "Dhoma 2", kind: "Kabinet" },
+      { clinicId: drin.id, name: "Kabineti 1", kind: "Kabinet" },
+    ],
+  });
+  await prisma.clinicService.createMany({
+    data: [
+      { clinicId: luna.id, name: "Kontroll klinik", priceAll: 2500, durationMin: 30 },
+      { clinicId: luna.id, name: "Vaksinë", priceAll: 1800, durationMin: 20 },
+      { clinicId: drin.id, name: "Kontroll klinik", priceAll: 2200, durationMin: 30 },
+    ],
+  });
+  await prisma.documentTemplate.createMany({
+    data: [
+      { clinicId: luna.id, name: "Fletë vizite", kind: "clinical", body: "LalVexa VetPet · Fletë vizite" },
+      { clinicId: luna.id, name: "Faturë", kind: "invoice", body: "LalVexa VetPet · Faturë" },
+      { clinicId: drin.id, name: "Fletë vizite", kind: "clinical", body: "LalVexa VetPet · Fletë vizite" },
+    ],
+  });
+  await prisma.subscription.createMany({
+    data: [
+      { clinicId: luna.id, plan: "Klinikë", status: "ACTIVE", seats: 12 },
+      { clinicId: drin.id, plan: "Klinikë", status: "TRIAL", seats: 6 },
     ],
   });
 

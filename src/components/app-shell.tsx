@@ -11,18 +11,23 @@ import {
   ChevronLeft,
   Command,
   FileText,
+  FlaskConical,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   PawPrint,
+  Pill,
   Plus,
   Search,
   Settings,
+  Shield,
+  Stethoscope,
   Sun,
   Users,
   BarChart3,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,18 +39,31 @@ import { cn } from "cn";
 
 const nav = [
   { href: "/paneli", label: "Paneli", icon: LayoutDashboard },
-  { href: "/pacientet", label: "Pacientët", icon: PawPrint },
-  { href: "/klientet", label: "Klientët", icon: Users },
-  { href: "/takimet", label: "Takimet", icon: CalendarDays },
-  { href: "/faturat", label: "Faturat", icon: FileText },
+  { href: "/takimet", label: "Kalendari", icon: CalendarDays },
+  { href: "/pacientet", label: "Kafshët", icon: PawPrint },
+  { href: "/klientet", label: "Pronarët", icon: Users },
+  { href: "/vizitat", label: "Vizitat", icon: Stethoscope },
+  { href: "/laboratori", label: "Laboratori", icon: FlaskConical },
+  { href: "/farmacia", label: "Farmacia", icon: Pill },
+  { href: "/faturat", label: "Financat", icon: FileText },
   { href: "/raportet", label: "Raportet", icon: BarChart3 },
-  { href: "/cilesimet", label: "Cilësimet", icon: Settings },
+  { href: "/auditi", label: "Auditimi", icon: Shield },
+  { href: "/cilesimet", label: "Konfigurime", icon: Settings },
 ];
 
 type SearchHit = { id: string; type: string; title: string; subtitle: string; href: string };
 type Notice = { id: string; title: string; body: string; href: string | null; readAt: string | null; createdAt: string };
 
-export function AppShell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
+export function AppShell({
+  user,
+  allowedHrefs,
+  children,
+}: {
+  user: SessionUser;
+  allowedHrefs: string[];
+  children: React.ReactNode;
+}) {
+  const visibleNav = nav.filter((item) => allowedHrefs.includes(item.href));
   const pathname = usePathname();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
@@ -92,18 +110,10 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className={cn("flex items-center gap-3 px-4 py-5", collapsed && "justify-center px-2")}>
-        <div className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-          <PawPrint className="size-5" />
-        </div>
-        {!collapsed && (
-          <div>
-            <p className="text-sm font-semibold tracking-tight">VetLuna</p>
-            <p className="text-[11px] text-muted-foreground">Powered by LalVexa</p>
-          </div>
-        )}
+        <BrandMark collapsed={collapsed} />
       </div>
       <nav className="flex-1 space-y-1 px-3">
-        {nav.map((item) => {
+        {visibleNav.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (
@@ -278,7 +288,7 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
           </div>
           <div className="max-h-80 overflow-auto p-2">
             <p className="px-2 py-1 text-xs text-muted-foreground">Faqet</p>
-            {nav
+            {visibleNav
               .filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()) || query.trim().length < 2)
               .map((item) => (
                 <button

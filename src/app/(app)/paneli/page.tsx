@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { getDashboardData } from "@/lib/queries";
 import { formatMoney, formatTime } from "@/lib/format";
 import { speciesLabel } from "@/lib/labels";
@@ -12,7 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function DashboardBody() {
-  const user = await requireUser();
+  const user = await requireAccess("appointments", "VIEW");
+  if (!user) return <Denied />;
   const data = await getDashboardData(user.clinicId);
 
   const kpis = [

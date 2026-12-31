@@ -1,16 +1,42 @@
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireClinicUser, userCan } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { roleLabel } from "@/lib/labels";
+import { formatMoney } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SecurityPanel } from "@/components/security-panel";
+import { ClinicSettingsForm } from "@/components/clinic-settings-form";
 
 async function SettingsBody() {
-  const user = await requireUser();
+  const user = await requireClinicUser();
+  const canViewClinic = userCan(user, "clinic_settings", "VIEW");
+  const clinic = canViewClinic
+    ? await prisma.clinic.findUnique({
+        where: { id: user.clinicId },
+        include: {
+          branches: { orderBy: { name: "asc" } },
+          rooms: { orderBy: { name: "asc" } },
+          services: { orderBy: { name: "asc" } },
+          templates: { orderBy: { name: "asc" } },
+          users: {
+            where: { role: { not: "PET_OWNER" } },
+            orderBy: { fullName: "asc" },
+            select: { id: true, fullName: true, email: true, role: true, active: true },
+          },
+        },
+      })
+    : null;
+
+  const hours = clinic?.workingHours && typeof clinic.workingHours === "object" && clinic.workingHours !== null && "text" in clinic.workingHours
+    ? String((clinic.workingHours as { text?: string }).text ?? "")
+    : "";
+
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Cilësimet</h1>
-        <p className="text-sm text-muted-foreground">Profili i llogarisë dhe i klinikës</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Konfigurime</h1>
+        <p className="text-sm text-muted-foreground">Llogaria, siguria dhe klinika</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="border-0 shadow-sm">
@@ -32,6 +58,69 @@ async function SettingsBody() {
           </CardContent>
         </Card>
       </div>
+
+      <SecurityPanel totpEnabled={user.totpEnabled} />
+
+      {clinic && (
+        <>
+          <ClinicSettingsForm
+            canEdit={userCan(user, "clinic_settings", "UPDATE")}
+            clinic={{
+              name: clinic.name,
+              nipt: clinic.nipt ?? "",
+              city: clinic.city,
+              address: clinic.address,
+              phone: clinic.phone,
+              email: clinic.email,
+              workingHours: hours,
+              notifyEmail: clinic.notifyEmail,
+              notifySms: clinic.notifySms,
+              notifyAppointments: clinic.notifyAppointments,
+            }}
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Degët</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {clinic.branches.length === 0 && <p className="text-muted-foreground">Nuk ka degë të regjistruara.</p>}
+                {clinic.branches.map((branch) => (
+                  <p key={branch.id}>{branch.name} · {branch.address}</p>
+                ))}
+              </CardContent>
+            </Card>
+            <Card className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Kabinetet</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {clinic.rooms.map((room) => <p key={room.id}>{room.name} · {room.kind}</p>)}
+              </CardContent>
+            </Card>
+            <Card className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Shërbimet dhe çmimet</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {clinic.services.map((service) => (
+                  <p key={service.id}>{service.name} · {formatMoney(Number(service.priceAll))} · {service.durationMin} min</p>
+                ))}
+              </CardContent>
+            </Card>
+            <Card className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Modelet e dokumenteve</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {clinic.templates.map((template) => <p key={template.id}>{template.name}</p>)}
+              </CardContent>
+            </Card>
+          </div>
+          {userCan(user, "staff", "VIEW") && (
+            <Card className="border-0 shadow-sm">
+              <CardHeader><CardTitle>Personeli</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {clinic.users.map((member) => (
+                  <p key={member.id}>{member.fullName} · {roleLabel[member.role]} · {member.email}</p>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
     </div>
   );
 }

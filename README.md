@@ -1,6 +1,10 @@
-# VetLuna – Powered by LalVexa
+# LalVexa VetPet
 
-Platformë SaaS për menaxhimin e klinikave veterinare. Faza e parë përfshin hyrjen, databazën, panelin dhe të dhënat demonstruese.
+Teknologji për një kujdes më të mirë.
+
+Platformë SaaS për menaxhimin e klinikave veterinare. Përfshin hyrjen, rolet, izolimin e klinikave, panelin dhe të dhënat demonstruese.
+
+Autorizimi kontrollohet në server. Super administratori menaxhon klinikat dhe abonimet pa hapur kartelat klinike. Çdo klinikë sheh vetëm të dhënat e veta, dhe pronari sheh vetëm kafshët e veta.
 
 I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe/Tirane`, datat `DD.MM.YYYY` dhe ora në format 24-orësh. Skedarët `src/lib/i18n` janë gati për anglishten.
 
@@ -31,9 +35,15 @@ npm run dev -- -H 127.0.0.1 -p 43147
 
 Llogaritë e demonstrimit:
 
-- `elira.hoxha@luna.vet`
-- `arben.kola@luna.vet`
-- `tea.dervishi@luna.vet`
+- `admin@lalvexa.al` — Super Administrator
+- `elira.hoxha@luna.vet` — Administrator Klinike
+- `arben.kola@luna.vet` — Mjek Veterinar
+- `tea.dervishi@luna.vet` — Recepsionist
+- `finance.luna@luna.vet` — Financë
+- `ana.leka@luna.vet` — Pronar Kafshe
+- `bledar.shala@drin.vet` — Mjek në Klinikën Drin
+
+Testi i izolimit: `node scripts/isolation-test.mjs`
 
 Fjalëkalimi është vlera e `DEMO_PASSWORD` në `.env`. Mos e vendos këtë vlerë në Git.
 

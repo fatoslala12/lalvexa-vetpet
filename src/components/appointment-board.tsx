@@ -38,11 +38,15 @@ export function AppointmentBoard({
   patients,
   vets,
   openCreate,
+  canCreate,
+  canAdvance,
 }: {
   appointments: Row[];
   patients: { id: string; name: string }[];
   vets: { id: string; fullName: string }[];
   openCreate: boolean;
+  canCreate: boolean;
+  canAdvance: boolean;
 }) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(openCreate);
@@ -97,10 +101,12 @@ export function AppointmentBoard({
 
   return (
     <div className="space-y-4">
+      {canCreate && (
       <div className="flex justify-end">
         <Button onClick={() => setShowForm((value) => !value)}>{showForm ? "Mbyll formularin" : "Takim i ri"}</Button>
       </div>
-      {showForm && (
+      )}
+      {canCreate && showForm && (
         <form onSubmit={createAppointment} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="patientId">Pacienti</Label>
@@ -150,7 +156,7 @@ export function AppointmentBoard({
               </p>
             </div>
             <AppointmentBadge status={appointment.status} />
-            {nextStatus[appointment.status] && (
+            {canAdvance && nextStatus[appointment.status] && (
               <Button size="sm" variant="outline" onClick={() => updateStatus(appointment.id, nextStatus[appointment.status]!)}>
                 {nextLabel[appointment.status]}
               </Button>

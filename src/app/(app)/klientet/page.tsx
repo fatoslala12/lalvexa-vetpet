@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function ClientsBody() {
-  const user = await requireUser();
+  const user = await requireAccess("clients", "VIEW");
+  if (!user) return <Denied />;
   const clients = await prisma.client.findMany({
     where: { clinicId: user.clinicId },
     include: { _count: { select: { patients: true } } },

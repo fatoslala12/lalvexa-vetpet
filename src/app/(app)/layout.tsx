@@ -1,13 +1,26 @@
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireClinicUser, userCan } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { PageTransition } from "@/components/page-transition";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function AuthedShell({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const user = await requireClinicUser();
+  const allowed = [
+    userCan(user, "appointments", "VIEW") || userCan(user, "reports", "VIEW") ? "/paneli" : null,
+    userCan(user, "appointments", "VIEW") ? "/takimet" : null,
+    userCan(user, "patients", "VIEW") ? "/pacientet" : null,
+    userCan(user, "clients", "VIEW") ? "/klientet" : null,
+    userCan(user, "clinical_records", "VIEW") ? "/vizitat" : null,
+    userCan(user, "lab", "VIEW") ? "/laboratori" : null,
+    userCan(user, "pharmacy", "VIEW") ? "/farmacia" : null,
+    userCan(user, "invoices", "VIEW") ? "/faturat" : null,
+    userCan(user, "reports", "VIEW") ? "/raportet" : null,
+    userCan(user, "audit", "VIEW") ? "/auditi" : null,
+    "/cilesimet",
+  ].filter((href): href is string => Boolean(href));
   return (
-    <AppShell user={user}>
+    <AppShell user={user} allowedHrefs={allowed}>
       <PageTransition>{children}</PageTransition>
     </AppShell>
   );

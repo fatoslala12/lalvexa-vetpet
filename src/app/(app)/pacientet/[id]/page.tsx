@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess, userCan } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { sexLabel, speciesLabel } from "@/lib/labels";
@@ -12,7 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 async function PatientBody({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireUser();
+  const user = await requireAccess("patients", "VIEW");
+  if (!user) return <Denied />;
+  const showClinical = userCan(user, "clinical_records", "VIEW");
   const patient = await prisma.patient.findFirst({
     where: { id, clinicId: user.clinicId },
     include: {
@@ -66,7 +69,9 @@ async function PatientBody({ params }: { params: Promise<{ id: string }> }) {
             <div key={visit.id} className="rounded-2xl bg-muted/50 px-3 py-3">
               <p className="text-sm font-medium">{formatDateTime(visit.visitedAt)} · {visit.vet.fullName}</p>
               <p className="text-sm">{visit.complaint}</p>
-              <p className="text-xs text-muted-foreground">{visit.diagnosis} · {visit.treatment}</p>
+              {showClinical && (
+                <p className="text-xs text-muted-foreground">{visit.diagnosis} · {visit.treatment}</p>
+              )}
             </div>
           ))}
         </CardContent>

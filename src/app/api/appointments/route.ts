@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin } from "@/lib/csrf";
+import { authorize } from "@/lib/access";
+import { writeAudit } from "@/lib/audit";
 
 const createSchema = z.object({
   patientId: z.string().min(1),
@@ -16,8 +17,10 @@ export async function POST(request: Request) {
   if (!assertSameOrigin(request)) {
     return NextResponse.json({ error: "Kërkesa u refuzua." }, { status: 403 });
   }
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "Duhet të hysh në sistem." }, { status: 401 });
+  const auth = await authorize("appointments", "CREATE");
+  if ("response" in auth) return auth.response;
+  const user = auth.user;
+  if (!user.clinicId) return NextResponse.json({ error: "Klinika mungon." }, { status: 403 });
 
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -31,7 +34,14 @@ export async function POST(request: Request) {
 
   const [patient, vet] = await Promise.all([
     prisma.patient.findFirst({ where: { id: parsed.data.patientId, clinicId: user.clinicId } }),
-    prisma.user.findFirst({ where: { id: parsed.data.vetId, clinicId: user.clinicId, active: true } }),
+    prisma.user.findFirst({
+      where: {
+        id: parsed.data.vetId,
+        clinicId: user.clinicId,
+        active: true,
+        role: { in: ["VET", "CLINIC_ADMIN", "CLINIC_DIRECTOR"] },
+      },
+    }),
   ]);
   if (!patient || !vet) {
     return NextResponse.json({ error: "Pacienti ose veterineri nuk u gjet." }, { status: 404 });
@@ -54,9 +64,16 @@ export async function POST(request: Request) {
     data: {
       clinicId: user.clinicId,
       title: "Takim i ri",
-      body: `${patient.name} u caktua më ${startsAt.toISOString()}.`,
+      body: `${patient.name} u caktua për një takim të ri.`,
       href: "/takimet",
     },
+  });
+  await writeAudit({
+    clinicId: user.clinicId,
+    actorId: user.id,
+    action: "CREATE",
+    resource: "appointments",
+    resourceId: appointment.id,
   });
 
   return NextResponse.json({ appointment });

@@ -6,6 +6,7 @@ import { assertSameOrigin } from "@/lib/csrf";
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Duhet të hysh në sistem." }, { status: 401 });
+  if (!user.clinicId) return NextResponse.json({ notifications: [] });
 
   const notifications = await prisma.notification.findMany({
     where: {
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
   }
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Duhet të hysh në sistem." }, { status: 401 });
+  if (!user.clinicId) return NextResponse.json({ ok: true });
 
   await prisma.notification.updateMany({
     where: {

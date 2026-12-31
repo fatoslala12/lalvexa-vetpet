@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { prisma } from "@/lib/prisma";
 import { speciesLabel, sexLabel } from "@/lib/labels";
 import { PetPortrait } from "@/components/pet-portrait";
@@ -9,7 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function PatientsBody() {
-  const user = await requireUser();
+  const user = await requireAccess("patients", "VIEW");
+  if (!user) return <Denied />;
   const patients = await prisma.patient.findMany({
     where: { clinicId: user.clinicId },
     include: { client: true },

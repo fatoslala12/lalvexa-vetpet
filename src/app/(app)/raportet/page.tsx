@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { getDashboardData } from "@/lib/queries";
 import { formatMoney } from "@/lib/format";
 import { RevenueChart, VisitsChart } from "@/components/dashboard-charts";
@@ -7,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function ReportsBody() {
-  const user = await requireUser();
+  const user = await requireAccess("reports", "VIEW");
+  if (!user) return <Denied />;
   const data = await getDashboardData(user.clinicId);
   const revenue = data.revenueSeries.reduce((sum, row) => sum + row.value, 0);
   const visits = data.visitSeries.reduce((sum, row) => sum + row.value, 0);

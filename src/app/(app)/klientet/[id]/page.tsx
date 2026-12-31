@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { prisma } from "@/lib/prisma";
 import { speciesLabel } from "@/lib/labels";
 import { PetPortrait } from "@/components/pet-portrait";
@@ -10,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 async function ClientBody({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireUser();
+  const user = await requireAccess("clients", "VIEW");
+  if (!user) return <Denied />;
   const client = await prisma.client.findFirst({
     where: { id, clinicId: user.clinicId },
     include: { patients: true },

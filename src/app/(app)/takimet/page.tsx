@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess, userCan } from "@/lib/auth";
+import { Denied } from "@/components/denied";
 import { prisma } from "@/lib/prisma";
 import { addDays, formatDate, startOfTiraneDay } from "@/lib/format";
 import { AppointmentBoard } from "@/components/appointment-board";
@@ -8,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 async function AppointmentsBody({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const params = await searchParams;
   const openCreate = params.new === "1";
-  const user = await requireUser();
+  const user = await requireAccess("appointments", "VIEW");
+  if (!user) return <Denied />;
   const start = startOfTiraneDay();
   const end = addDays(start, 1);
   const [appointments, patients, vets] = await Promise.all([
@@ -23,7 +25,7 @@ async function AppointmentsBody({ searchParams }: { searchParams: Promise<{ new?
       select: { id: true, name: true },
     }),
     prisma.user.findMany({
-      where: { clinicId: user.clinicId, active: true, role: { in: ["OWNER", "VET"] } },
+      where: { clinicId: user.clinicId, active: true, role: { in: ["VET", "CLINIC_ADMIN", "CLINIC_DIRECTOR"] } },
       orderBy: { fullName: "asc" },
       select: { id: true, fullName: true },
     }),
@@ -36,7 +38,9 @@ async function AppointmentsBody({ searchParams }: { searchParams: Promise<{ new?
         <p className="text-sm text-muted-foreground">Axhenda e datës {formatDate(start)}</p>
       </div>
       <AppointmentBoard
-        openCreate={openCreate}
+        openCreate={openCreate && userCan(user, "appointments", "CREATE")}
+        canCreate={userCan(user, "appointments", "CREATE")}
+        canAdvance={userCan(user, "appointments", "UPDATE")}
         patients={patients}
         vets={vets}
         appointments={appointments.map((appointment) => ({

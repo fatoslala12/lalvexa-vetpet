@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
@@ -9,9 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const demoAccounts = [
-  { email: "elira.hoxha@luna.vet", role: "Administratore" },
-  { email: "arben.kola@luna.vet", role: "Veteriner" },
-  { email: "tea.dervishi@luna.vet", role: "Recepsion" },
+  { email: "admin@lalvexa.al", role: "Super Administrator" },
+  { email: "elira.hoxha@luna.vet", role: "Administrator Klinike" },
+  { email: "arben.kola@luna.vet", role: "Mjek Veterinar" },
+  { email: "tea.dervishi@luna.vet", role: "Recepsionist" },
+  { email: "ana.leka@luna.vet", role: "Pronar Kafshe" },
+  { email: "bledar.shala@drin.vet", role: "Mjek, Klinika Drin" },
 ];
 
 export function LoginForm() {
@@ -19,6 +23,8 @@ export function LoginForm() {
   const reduce = useReducedMotion();
   const [email, setEmail] = useState("elira.hoxha@luna.vet");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,10 +32,10 @@ export function LoginForm() {
     event.preventDefault();
     setPending(true);
     setError("");
-    const response = await fetch("/api/auth/login", {
+    const response = await fetch(needsCode ? "/api/auth/login/2fa" : "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(needsCode ? { code } : { email, password }),
     });
     const data = await response.json().catch(() => ({}));
     setPending(false);
@@ -38,8 +44,12 @@ export function LoginForm() {
       toast.error(data.error ?? "Hyrja dështoi.");
       return;
     }
-    toast.success("Mirë se erdhe në VetLuna.");
-    router.push("/paneli");
+    if (data.twoFactor) {
+      setNeedsCode(true);
+      return;
+    }
+    toast.success("Mirë se erdhe në LalVexa VetPet.");
+    router.push(data.redirect ?? "/paneli");
     router.refresh();
   }
 
@@ -52,34 +62,45 @@ export function LoginForm() {
       className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-sm md:p-8"
     >
       <div className="mb-6">
-        <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">VetLuna</p>
+        <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">LalVexa VetPet</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Hyr në klinikë</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Menaxho pacientët, takimet dhe faturat nga një panel i vetëm.
+          Teknologji për një kujdes më të mirë.
         </p>
       </div>
       <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="username" className="h-10 px-3" value={email} onChange={(event) => setEmail(event.target.value)} required />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="password">Fjalëkalimi</Label>
-          <Input
-            id="password"
-            type="password"
-            className="h-10 px-3"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            minLength={8}
-          />
-        </div>
+        {!needsCode && (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" autoComplete="username" className="h-10 px-3" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Fjalëkalimi</Label>
+              <Input
+                id="password"
+                type="password"
+                className="h-10 px-3"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={8}
+              />
+            </div>
+          </>
+        )}
+        {needsCode && (
+          <div className="space-y-2">
+            <Label htmlFor="code">Kodi i verifikimit</Label>
+            <Input id="code" inputMode="numeric" className="h-10 px-3" value={code} onChange={(event) => setCode(event.target.value)} required />
+          </div>
+        )}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="h-10 w-full" disabled={pending}>
           {pending ? "Duke hyrë…" : "Hyr"}
         </Button>
+        <Link href="/harruat-fjalekalimin" className="block text-center text-sm text-primary">Harrova fjalëkalimin</Link>
       </div>
       <div className="mt-6 rounded-2xl bg-muted/70 p-3">
         <p className="text-xs font-medium">Llogaritë e demonstrimit</p>

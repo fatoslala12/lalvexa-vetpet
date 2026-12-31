@@ -11,8 +11,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "VetLuna – Powered by LalVexa",
-  description: "Platformë për menaxhimin e klinikave veterinare.",
+  title: "LalVexa VetPet",
+  description: "Teknologji për një kujdes më të mirë.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

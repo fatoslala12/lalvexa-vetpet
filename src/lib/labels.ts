@@ -8,10 +8,16 @@ import type {
 } from "@/generated/prisma/client";
 
 export const roleLabel: Record<Role, string> = {
-  OWNER: "Administrator",
-  VET: "Veteriner",
-  NURSE: "Infermier",
-  RECEPTION: "Recepsion",
+  SUPER_ADMIN: "Super Administrator LalVexa",
+  CLINIC_ADMIN: "Administrator Klinike",
+  CLINIC_DIRECTOR: "Drejtues Klinike",
+  VET: "Mjek Veterinar",
+  VET_ASSISTANT: "Asistent Veterinar",
+  RECEPTION: "Recepsionist",
+  LAB_TECH: "Laborant",
+  PHARMACIST: "Farmacist / Menaxher Magazine",
+  FINANCE: "Financë",
+  PET_OWNER: "Pronar Kafshe",
 };
 
 export const speciesLabel: Record<Species, string> = {

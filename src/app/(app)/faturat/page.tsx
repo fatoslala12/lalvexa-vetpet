@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireAccess, userCan } from "@/lib/auth";
+import { Denied } from "@/components/denied";
+import { InvoiceActions } from "@/components/invoice-actions";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatMoney } from "@/lib/format";
 import { invoiceTotal } from "@/lib/queries";
@@ -16,7 +18,8 @@ import {
 } from "@/components/ui/table";
 
 async function InvoicesBody() {
-  const user = await requireUser();
+  const user = await requireAccess("invoices", "VIEW");
+  if (!user) return <Denied />;
   const invoices = await prisma.invoice.findMany({
     where: { clinicId: user.clinicId },
     include: { client: true, patient: true, items: true },
@@ -28,6 +31,11 @@ async function InvoicesBody() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Faturat</h1>
         <p className="text-sm text-muted-foreground">Shumat shfaqen në ALL</p>
+        <InvoiceActions
+          canExport={userCan(user, "invoices", "EXPORT")}
+          canApprove={userCan(user, "invoices", "APPROVE")}
+          payable={invoices.filter((invoice) => invoice.status === "ISSUED" || invoice.status === "OVERDUE").map((invoice) => ({ id: invoice.id, number: invoice.number }))}
+        />
       </div>
       <Card className="border-0 shadow-sm">
         <CardContent className="pt-4">
