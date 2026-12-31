@@ -19,7 +19,7 @@ I gjithë ndërfaqja është në shqip. Monedha është ALL, zona kohore `Europe
 - Raporte CSV, Excel dhe PDF me filtra dhe krahasim periudhash
 - Pacientë, klientë, takime dhe fatura nga PostgreSQL
 - Vizitë mjekësore me dokumentim SOAP, draft me ruajtje automatike, finalizim dhe shtesa të dokumentuara
-- Vaccine Center, skema të miratuara nga veterineri, receta me PDF dhe kujdes parandalues
+- Qendra e vaksinimit, skema të miratuara nga veterineri, receta me PDF dhe kujdes parandalues
 - Kirurgji, tabelë hospitalizimi, laborator me barkod e PDF, radiografi dhe ekografi
 - Farmaci dhe magazinë me lote, FEFO, furnizime, inventarizim dhe Pet Shop opsional
 - Financa me katalog, preventivë, fatura të brendshme, pagesa, arkë dhe raporte. Dokumentet nuk paraqiten si fatura të fiskalizuara
