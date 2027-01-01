@@ -7,9 +7,38 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function PlatformConsole() {
+const clinicFields = [
+  ["name", "Emri"],
+  ["slug", "Slug"],
+  ["city", "Qyteti"],
+  ["nipt", "NIPT"],
+  ["address", "Adresa"],
+  ["phone", "Telefoni"],
+  ["email", "Email"],
+] as const;
+
+const adminFields = [
+  ["adminName", "Administratori"],
+  ["adminEmail", "Email i administratorit"],
+] as const;
+
+const statusLabel: Record<string, string> = {
+  TRIAL: "Provë",
+  ACTIVE: "Aktive",
+  PAST_DUE: "E vonuar",
+  CANCELLED: "E anuluar",
+};
+
+const fieldClass = "h-10 bg-white";
+
+export function PlatformConsole({
+  clinics,
+}: {
+  clinics: { id: string; name: string; status: string | null }[];
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const inactive = clinics.filter((clinic) => clinic.status !== "ACTIVE");
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +67,7 @@ export function PlatformConsole() {
       return;
     }
     toast.success("Klinika u krijua.");
+    event.currentTarget.reset();
     router.refresh();
   }
 
@@ -56,44 +86,53 @@ export function PlatformConsole() {
   }
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={onSubmit} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
-        <p className="text-sm font-medium md:col-span-2">Klinikë e re</p>
-        {[
-          ["name", "Emri"],
-          ["slug", "Slug"],
-          ["city", "Qyteti"],
-          ["address", "Adresa"],
-          ["phone", "Telefoni"],
-          ["email", "Email"],
-          ["nipt", "NIPT"],
-          ["adminName", "Administratori"],
-          ["adminEmail", "Email i administratorit"],
-        ].map(([name, label]) => (
-          <div key={name} className="space-y-1">
-            <Label htmlFor={name}>{label}</Label>
-            <Input id={name} name={name} required={name !== "nipt"} />
-          </div>
-        ))}
-        <div className="space-y-1">
-          <Label htmlFor="adminPassword">Fjalëkalimi fillestar</Label>
-          <Input id="adminPassword" name="adminPassword" type="password" minLength={8} required />
+    <div className="grid items-start gap-3 xl:grid-cols-[1.15fr_0.85fr]">
+      <form onSubmit={onSubmit} className="surface-card space-y-4 p-4">
+        <div>
+          <h2 className="section-title">Klinikë e re</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Krijo klinikën dhe llogarinë e administratorit të saj.</p>
         </div>
-        <Button type="submit" disabled={pending} className="md:col-span-2">
+        <div className="grid gap-3 md:grid-cols-2">
+          {clinicFields.map(([name, label]) => (
+            <div key={name} className={`space-y-1 ${name === "address" ? "md:col-span-2" : ""}`}>
+              <Label htmlFor={name}>{label}</Label>
+              <Input id={name} name={name} required={name !== "nipt"} className={fieldClass} />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {adminFields.map(([name, label]) => (
+            <div key={name} className="space-y-1">
+              <Label htmlFor={name}>{label}</Label>
+              <Input id={name} name={name} required className={fieldClass} />
+            </div>
+          ))}
+          <div className="space-y-1 md:col-span-2">
+            <Label htmlFor="adminPassword">Fjalëkalimi fillestar</Label>
+            <Input id="adminPassword" name="adminPassword" type="password" minLength={8} required className={fieldClass} />
+          </div>
+        </div>
+        <Button type="submit" disabled={pending} className="h-10 w-full rounded-xl">
           {pending ? "Duke krijuar…" : "Krijo klinikën"}
         </Button>
       </form>
-      <ActivateHint onActivate={activate} />
-    </div>
-  );
-}
 
-function ActivateHint({ onActivate }: { onActivate: (id: string) => void }) {
-  const [id, setId] = useState("");
-  return (
-    <div className="flex flex-col gap-2 rounded-2xl border bg-card p-4 md:flex-row">
-      <Input value={id} onChange={(event) => setId(event.target.value)} placeholder="ID e klinikës për të aktivizuar abonimin" />
-      <Button type="button" variant="outline" onClick={() => id && onActivate(id)}>Aktivizo abonimin</Button>
+      <section className="surface-card p-4">
+        <h2 className="section-title">Abonimet</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Aktivizo një klinikë që ende nuk është aktive.</p>
+        <div className="mt-3 space-y-2">
+          {inactive.length === 0 && <p className="rounded-xl bg-[#f4f8f8] px-3 py-4 text-sm">Të gjitha klinikat e listuara janë aktive.</p>}
+          {inactive.map((clinic) => (
+            <div key={clinic.id} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2">
+              <div>
+                <p className="text-sm font-medium">{clinic.name}</p>
+                <p className="text-xs text-muted-foreground">{clinic.status ? statusLabel[clinic.status] ?? clinic.status : "Pa abonim"}</p>
+              </div>
+              <Button type="button" size="sm" className="rounded-full" onClick={() => activate(clinic.id)}>Aktivizo</Button>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
