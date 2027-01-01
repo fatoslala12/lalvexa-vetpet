@@ -10,3 +10,12 @@ test("audit facts translate payment details", () => {
     { label: "Mandati", value: "MP-2027-0010" },
   ]);
 });
+
+test("audit facts translate subscription details", () => {
+  const facts = auditFacts({ plan: "professional", status: "ACTIVE", seats: 12 });
+  assert.deepEqual(facts, [
+    { label: "Plani", value: "Professional" },
+    { label: "Statusi", value: "Aktiv" },
+    { label: "Vendet", value: "12" },
+  ]);
+});

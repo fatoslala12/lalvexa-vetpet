@@ -1,5 +1,6 @@
 import { formatMoney } from "@/lib/format";
 import { methodLabel } from "@/lib/finance";
+import { isPlanCode, planLabel } from "@/lib/plans";
 
 export type ActivityFact = { label: string; value: string };
 
@@ -31,6 +32,21 @@ const metaLabel: Record<string, string> = {
   pdf: "PDF",
   supplier: "Furnitori",
   permission: "Leja e kërkuar",
+  plan: "Plani",
+  status: "Statusi",
+  seats: "Vendet",
+  active: "Aktivizimi",
+  maxUsers: "Përdoruesit",
+  maxBranches: "Degët",
+  storageMb: "Hapësira MB",
+  modules: "Modulet",
+};
+
+const statusLabel: Record<string, string> = {
+  TRIAL: "Provë",
+  ACTIVE: "Aktiv",
+  PAST_DUE: "I vonuar",
+  CANCELLED: "I ndërprerë",
 };
 
 const permissionLabel: Record<string, string> = {
@@ -53,6 +69,8 @@ function factValue(key: string, value: unknown) {
   if (key === "amount" && (typeof value === "number" || typeof value === "string")) return formatMoney(Number(value));
   if (key === "method" && typeof value === "string") return methodLabel[value as keyof typeof methodLabel] ?? value;
   if (key === "permission" && typeof value === "string") return permissionLabel[value] ?? value;
+  if (key === "plan" && typeof value === "string") return isPlanCode(value) ? planLabel(value) : value;
+  if (key === "status" && typeof value === "string") return statusLabel[value] ?? value;
   if (key === "cash" && value === "open") return "Hapje";
   if (key === "cash" && value === "close") return "Mbyllje";
   if (value == null || value === "") return "";
