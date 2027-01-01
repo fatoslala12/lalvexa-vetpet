@@ -40,10 +40,19 @@ export default function LoginPage() {
         </div>
         <p className="relative text-xs text-slate-400">LalVexa VetPet · Tiranë</p>
       </section>
-      <section className="login-side flex items-center justify-center px-4 py-6">
-        <Suspense fallback={<div className="h-80 w-full max-w-md animate-pulse rounded-3xl bg-muted" />}>
-          <LoginGate />
-        </Suspense>
+      <section className="login-side flex items-start justify-center px-4 py-5 sm:items-center sm:py-8">
+        <div className="w-full max-w-md">
+          <div className="mb-4 flex items-center gap-3 lg:hidden">
+            <BrandMark stacked className="w-14 rounded-2xl bg-white p-1.5 shadow-sm" />
+            <div>
+              <p className="text-sm font-semibold">LalVexa VetPet</p>
+              <p className="text-xs text-muted-foreground">Teknologji për një kujdes më të mirë.</p>
+            </div>
+          </div>
+          <Suspense fallback={<div className="h-80 w-full animate-pulse rounded-3xl bg-muted" />}>
+            <LoginGate />
+          </Suspense>
+        </div>
       </section>
     </main>
   );

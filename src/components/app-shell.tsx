@@ -7,7 +7,6 @@ import { useTheme } from "next-themes";
 import {
   Bell,
   CalendarDays,
-  ChevronDown,
   ChevronLeft,
   Clock3,
   Command,
@@ -42,6 +41,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { roleLabel } from "@/lib/labels";
 import type { SessionUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -142,7 +142,6 @@ export function AppShell({
   const [online, setOnline] = useState(true);
   const [branchId, setBranchId] = useState("");
   const [sessionSoon, setSessionSoon] = useState(false);
-  const [openedGroup, setOpenedGroup] = useState<{ path: string; group: string } | null>(null);
 
   useEffect(() => {
     const storedFavorites = JSON.parse(window.localStorage.getItem("lalvexa-favorites") || "[]") as string[];
@@ -271,9 +270,6 @@ export function AppShell({
     router.push(href);
   }
 
-  const currentGroup = groups.find((group) => group.items.some((item) => allowedHrefs.includes(item.href) && (pathname === item.href.split("#")[0] || pathname.startsWith(`${item.href.split("#")[0]}/`))))?.title ?? null;
-  const expandedGroup = openedGroup?.path === pathname ? openedGroup.group : currentGroup;
-
   const sidebar = (
     <div className="app-sidebar flex h-full flex-col">
       <div className={cn("flex items-center px-3 pt-3 pb-2", collapsed && "justify-center px-2")}>
@@ -307,60 +303,40 @@ export function AppShell({
           </div>
         </div>
       )}
-      <nav className="sidebar-nav min-h-0 flex-1 space-y-1 overflow-hidden px-2 pb-2">
+      <nav className="sidebar-nav sidebar-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
         {groups.map((group) => {
           const items = group.items.filter((item) => allowedHrefs.includes(item.href));
           if (items.length === 0) return null;
-          const open = !collapsed && expandedGroup === group.title;
-          const GroupIcon = group.icon;
-          const groupActive = currentGroup === group.title;
           return (
-            <div key={group.title} className="rounded-2xl">
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => {
-                  if (collapsed) {
-                    window.localStorage.setItem("lalvexa-sidebar", "open");
-                    window.dispatchEvent(new Event("lalvexa-sidebar"));
-                  }
-                  setOpenedGroup({ path: pathname, group: group.title });
-                }}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition",
-                  groupActive ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white",
-                  collapsed && "justify-center px-2",
-                )}
-              >
-                <GroupIcon className="size-4 shrink-0" />
-                {!collapsed && <span className="flex-1 font-medium">{group.short}</span>}
-                {!collapsed && <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />}
-              </button>
-              {open && (
-                <div className="mt-1 space-y-0.5 pb-1 pl-1">
-                  {items.map((item) => {
-                    const active = !item.href.includes("#") && (pathname === item.href || pathname.startsWith(`${item.href}/`));
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => { setMobileOpen(false); setMoreOpen(false); }}
-                        className={cn(
-                          "flex items-center gap-2.5 rounded-xl px-2.5 py-1 text-[13px] transition-all duration-200",
-                          active ? "bg-accent font-medium text-accent-foreground" : "text-slate-300 hover:bg-white/5 hover:text-white",
-                        )}
-                      >
-                        <Icon className="size-3.5" />
-                        {item.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-              {collapsed && (
-                <span className="sr-only">{group.title}</span>
-              )}
+            <div key={group.title}>
+              {!collapsed && <p className="nav-group px-2 pb-0.5 text-[10px] font-semibold uppercase">{group.short}</p>}
+              <div className="space-y-px">
+                {items.map((item) => {
+                  const active = !item.href.includes("#") && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                  const Icon = item.icon;
+                  const link = (
+                    <Link
+                      href={item.href}
+                      onClick={() => { setMobileOpen(false); setMoreOpen(false); }}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-2 py-[5px] text-[13px] leading-4 transition-colors",
+                        active ? "bg-accent font-medium text-accent-foreground" : "text-slate-300 hover:bg-white/5 hover:text-white",
+                        collapsed && "justify-center px-2 py-1.5",
+                      )}
+                    >
+                      <Icon className="size-3.5 shrink-0" />
+                      {!collapsed && item.label}
+                    </Link>
+                  );
+                  if (!collapsed) return <div key={item.href}>{link}</div>;
+                  return (
+                    <Tooltip key={item.href}>
+                      <TooltipTrigger render={link} />
+                      <TooltipContent side="right">{item.label}</TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </div>
             </div>
           );
         })}

@@ -61,6 +61,10 @@ Llogaritë e demonstrimit:
 
 Testi i izolimit: `node scripts/isolation-test.mjs`
 
+Testet: `npm run test:unit`, `npm run test:access` dhe `npm run test:e2e`.
+
+Instalimi, Docker, backup dhe restore janë te `docs/INSTALL.md`.
+
 Fjalëkalimi është vlera e `DEMO_PASSWORD` në `.env`. Mos e vendos këtë vlerë në Git.
 
 ## Docker
@@ -78,7 +82,10 @@ Para nisjes, vendos në `.env` vlerat `POSTGRES_PASSWORD`, `SESSION_SECRET`, `DE
 `deploy/deploy.sh` kontrollon portat, bën backup, ndërton imazhin dhe ngre vetëm stack-un e VetLuna.
 
 - Backup: `deploy/backup.sh`
+- Restore prove: `deploy/restore.sh backups/<stamp>`
+- Restore prodhimi: `deploy/restore.sh backups/<stamp> --production`
 - Rollback: `deploy/rollback.sh backups/<stamp>`
+- Monitorimi: `deploy/uptime-check.sh`
 
 Nginx shërben HTTPS kur `deploy/certs/fullchain.pem` dhe `deploy/certs/privkey.pem` janë të pranishme. Për një URL të përkohshme mund të përdoret `nip.io` pasi të dihet IP e serverit.
 

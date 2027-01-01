@@ -13,10 +13,11 @@ async function PublicPet({ params }: { params: Promise<{ token: string }> }) {
     where: { qrToken: token },
     include: {
       client: true,
+      clinic: { select: { active: true } },
       records: { where: { deletedAt: null, kind: "VACCINE" }, orderBy: { occurredAt: "desc" }, take: 8 },
     },
   });
-  if (!patient) notFound();
+  if (!patient || !patient.clinic.active) notFound();
 
   return (
     <main className="mx-auto min-h-screen max-w-lg space-y-4 px-4 py-8">

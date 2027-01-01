@@ -10,6 +10,9 @@ export async function requireOwnerApi(): Promise<{ user: OwnerUser } | { respons
   if (user.role !== "PET_OWNER" || !user.clinicId || !user.clientId) {
     return { response: NextResponse.json({ error: "Kjo faqe është vetëm për pronarët." }, { status: 403 }) };
   }
+  if (!user.modules.includes("portal")) {
+    return { response: NextResponse.json({ error: "Portali nuk është aktiv për këtë klinikë." }, { status: 403 }) };
+  }
   return { user: user as OwnerUser };
 }
 

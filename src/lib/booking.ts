@@ -4,13 +4,15 @@ import { assertBookable } from "@/lib/schedule";
 import { notifyClinicStaff, notifyOwner } from "@/lib/notify";
 
 export async function clinicBySlug(slug: string) {
-  return prisma.clinic.findUnique({
+  const clinic = await prisma.clinic.findUnique({
     where: { slug },
     include: {
       branches: { where: { active: true }, orderBy: { name: "asc" } },
       services: { where: { active: true }, orderBy: { name: "asc" } },
     },
   });
+  if (!clinic?.active) return null;
+  return clinic;
 }
 
 async function pickVet(clinicId: string, startsAt: Date, durationMin: number) {

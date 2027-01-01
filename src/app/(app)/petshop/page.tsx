@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 async function Body() {
   const user = await requireAccess("pharmacy", "VIEW");
   if (!user) return <Denied />;
+  if (!user.modules.includes("petshop")) return <Denied />;
   const clinic = await prisma.clinic.findUnique({ where: { id: user.clinicId } });
   if (!clinic?.petShopEnabled) {
     return (

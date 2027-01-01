@@ -26,6 +26,16 @@ async function createBranch(request: Request, clinicId: string | null, actorId: 
   if (!parsed.success) {
     return NextResponse.json({ error: "Të dhënat e degës janë të paplota." }, { status: 400 });
   }
+  const [count, clinic] = await Promise.all([
+    prisma.branch.count({ where: { clinicId, active: true } }),
+    prisma.clinic.findUnique({ where: { id: clinicId }, include: { subscription: true } }),
+  ]);
+  const plan = clinic?.subscription?.plan
+    ? await prisma.planDefinition.findFirst({ where: { name: clinic.subscription.plan } })
+    : null;
+  if (plan && count >= plan.maxBranches) {
+    return NextResponse.json({ error: `Plani lejon deri në ${plan.maxBranches} degë.` }, { status: 403 });
+  }
   const branch = await prisma.branch.create({
     data: { clinicId, name: parsed.data.name, address: parsed.data.address, phone: parsed.data.phone },
   });

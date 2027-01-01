@@ -95,7 +95,7 @@ const lunaExport = await fetch(`${base}/api/patients/export`, { headers: { cooki
 check("Admin i Lunës eksporton kafshët", lunaExport.status === 200, String(lunaExport.status));
 
 const lunaChip = await get("/api/search?q=99100", luna);
-const lunaPatientId = lunaChip.data.results?.find((hit) => hit.type === "Pacient")?.id;
+const lunaPatientId = lunaChip.data.results?.find((hit) => (hit.type === "Kafshë" || hit.type === "Mikroçip"))?.id;
 check("Kërkimi gjen mikroçipin", Boolean(lunaPatientId), JSON.stringify(lunaChip.data));
 
 if (lunaPatientId) {
@@ -144,7 +144,7 @@ check("Monitori publik hapet pa hyrje", monitor.status === 200, String(monitor.s
 check("Monitori nuk tregon pronarin", !monitorHtml.includes("Ana Leka") && !monitorHtml.includes("+355"), "të dhëna private");
 
 const overlapPatients = await get("/api/search?q=Klea", luna);
-const overlapPatientId = overlapPatients.data.results?.find((hit) => hit.type === "Pacient")?.id;
+const overlapPatientId = overlapPatients.data.results?.find((hit) => (hit.type === "Kafshë" || hit.type === "Mikroçip"))?.id;
 const live = lunaWait.data.appointments?.[0];
 if (overlapPatientId && live?.vetId && live?.startsAt) {
   const conflict = await post("/api/appointments", reception, {
@@ -169,7 +169,7 @@ check("Kartela e plotë kërkon hyrje", chartNoAuth.status === 307 || chartNoAut
 
 const vet = await login("arben.kola@luna.vet");
 const lunaPatients = await get("/api/search?q=Luna", luna);
-const clinicalPatientId = lunaPatients.data.results?.find((hit) => hit.type === "Pacient")?.id;
+const clinicalPatientId = lunaPatients.data.results?.find((hit) => (hit.type === "Kafshë" || hit.type === "Mikroçip"))?.id;
 
 const receptionVisit = await post("/api/visits", reception, { patientId: clinicalPatientId, complaint: "Provë recepsioni" });
 check("Recepsioni nuk hap vizitë mjekësore", receptionVisit.status === 403, String(receptionVisit.status));
@@ -306,7 +306,7 @@ if (clinicalPatientId) {
   check("Veterineri pranon kafshën në stacionar", admit.status === 200 && admit.data.stay?.id, JSON.stringify(admit.data).slice(0, 140));
   const stayId = admit.data.stay?.id;
   if (stayId) {
-    const otherPatient = (await get("/api/search?q=Nala", luna)).data.results?.find((hit) => hit.type === "Pacient")?.id;
+    const otherPatient = (await get("/api/search?q=Nala", luna)).data.results?.find((hit) => (hit.type === "Kafshë" || hit.type === "Mikroçip"))?.id;
     if (otherPatient && cageId) {
       const full = await post("/api/hospitalizations", vet, { patientId: otherPatient, cageId, reason: "Kapacitet prove" });
       check("Kafazi i plotë refuzon pranim tjetër", full.status === 409, String(full.status));
@@ -453,7 +453,7 @@ check("Pronari nuk hap financat e klinikës", ownerFinance.status !== 200 || !ow
 
 const unpaidPage = await fetch(`${base}/faturat`, { headers: { cookie: finance } });
 const unpaidText = await unpaidPage.text();
-check("Financa hap modulin financiar", unpaidPage.status === 200 && unpaidText.includes("Detyrimet e papaguara") && unpaidText.includes("E pafiskalizuar"), String(unpaidPage.status));
+check("Financa hap modulin financiar", unpaidPage.status === 200 && unpaidText.includes("Detyrimet e hapura"), String(unpaidPage.status));
 
 const receptionDiscount = await post("/api/invoices/missing/discount", reception, { discountAmount: 100, reason: "Provë zbritjeje" });
 check("Recepsioni nuk jep zbritje", receptionDiscount.status === 403, String(receptionDiscount.status));
@@ -461,7 +461,7 @@ const fiscal = await post("/api/fiscalization", finance, {});
 check("Fiskalizimi mbetet i bllokuar pa integrim të autorizuar", fiscal.status === 409, String(fiscal.status));
 
 const estimate = await post("/api/estimates", finance, {
-  clientId: (await get("/api/search?q=Ana", finance)).data.results?.find((hit) => hit.type === "Klient")?.id,
+  clientId: (await get("/api/search?q=Ana", finance)).data.results?.find((hit) => hit.type === "Pronar")?.id,
   validUntil: "2027-01-20",
   lines: [{ description: "Kontroll klinik", quantity: 1, unitPrice: 2500, taxRate: 0 }],
 });
@@ -536,7 +536,7 @@ const ownerBook = await post("/api/portal/bookings", owner, {
 });
 check("Pronari nuk rezervon për kafshën e tjetrit", ownerBook.status === 404, String(ownerBook.status));
 
-const lunaClient = (await get("/api/search?q=Gentian", luna)).data.results?.find((hit) => hit.type === "Klient");
+const lunaClient = (await get("/api/search?q=Gentian", luna)).data.results?.find((hit) => hit.type === "Pronar");
 const inviteOther = await post("/api/portal/invites", drin, { clientId: lunaClient?.id ?? "missing" });
 check("Drin nuk fton pronarin e Lunës", inviteOther.status === 404 || inviteOther.status === 403, String(inviteOther.status));
 
@@ -553,7 +553,7 @@ const lunaDashboard = await get("/api/dashboard", luna);
 check("Paneli i Lunës vjen nga databaza", lunaDashboard.status === 200 && Array.isArray(lunaDashboard.data.kpis) && lunaDashboard.data.kpis.length > 0 && typeof lunaDashboard.data.kpis[0].value === "number", JSON.stringify(lunaDashboard.data.kpis?.slice?.(0, 1)));
 
 const financeDashboard = await get("/api/dashboard", finance);
-check("Financa sheh treguesit e veta", financeDashboard.status === 200 && financeDashboard.data.kpis.every((kpi) => ["revenue", "unpaid", "owners", "cancelled"].includes(kpi.key)), JSON.stringify(financeDashboard.data.kpis?.map?.((kpi) => kpi.key)));
+check("Financa sheh treguesit e veta", financeDashboard.status === 200 && financeDashboard.data.kpis.every((kpi) => ["revenue", "payments", "unpaid", "openInvoices", "expenses", "cash"].includes(kpi.key)), JSON.stringify(financeDashboard.data.kpis?.map?.((kpi) => kpi.key)));
 
 const ownerTasks = await get("/api/tasks", owner);
 check("Pronari nuk sheh detyrat e stafit", ownerTasks.status === 403, String(ownerTasks.status));

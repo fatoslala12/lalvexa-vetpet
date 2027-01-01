@@ -17,6 +17,9 @@ export async function POST(request: Request) {
   const auth = await authorize("pharmacy", "UPDATE");
   if ("response" in auth) return auth.response;
   if (!auth.user.clinicId) return NextResponse.json({ error: "Klinika mungon." }, { status: 403 });
+  if (!auth.user.modules.includes("petshop")) {
+    return NextResponse.json({ error: "Pet Shop nuk është aktiv për këtë klinikë." }, { status: 403 });
+  }
   const clinic = await prisma.clinic.findUnique({ where: { id: auth.user.clinicId } });
   if (!clinic?.petShopEnabled) return NextResponse.json({ error: "Pet Shop nuk është aktiv për këtë klinikë." }, { status: 403 });
   const parsed = schema.safeParse(await request.json().catch(() => null));

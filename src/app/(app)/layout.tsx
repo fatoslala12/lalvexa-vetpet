@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireClinicUser, userCan } from "@/lib/auth";
+import { hrefAllowedByModules, parseModules } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/app-shell";
 import { PageTransition } from "@/components/page-transition";
@@ -34,7 +35,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
     userCan(user, "audit", "VIEW") ? "/auditi" : null,
     "/cilesimet",
     userCan(user, "staff", "VIEW") ? "/cilesimet#personeli" : null,
-  ].filter((href): href is string => Boolean(href));
+  ].filter((href): href is string => typeof href === "string" && hrefAllowedByModules(href, parseModules(user.modules)));
   return (
     <AppShell
       user={user}

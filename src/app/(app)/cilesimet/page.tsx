@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SecurityPanel } from "@/components/security-panel";
 import { ClinicSettingsForm } from "@/components/clinic-settings-form";
 import { SpeciesForm } from "@/components/chart-actions";
+import { StaffForm } from "@/components/staff-form";
 import { ensureClinicSpecies } from "@/lib/chart";
 
 async function SettingsBody() {
@@ -153,6 +154,7 @@ async function SettingsBody() {
                   </div>
                 ))}
               </div>
+              {userCan(user, "staff", "MANAGE") && <StaffForm />}
             </section>
           )}
         </>

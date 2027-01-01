@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { can, type Action, type Grant, type Resource } from "@/lib/permissions";
 import type { Role } from "@/generated/prisma/client";
+import { MODULE_FOR_RESOURCE, parseModules } from "@/lib/plans";
 
 export const SESSION_COOKIE = "lalvexa_session";
 export const CHALLENGE_COOKIE = "lalvexa_2fa";
@@ -20,6 +21,7 @@ export type SessionUser = {
   clinicName: string;
   clinicCity: string;
   totpEnabled: boolean;
+  modules: string[];
   grants: Grant[];
   sessionId: string;
   sessionExpiresAt: string;
@@ -85,7 +87,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     !session ||
     session.revokedAt ||
     session.expiresAt < new Date() ||
-    !session.user.active
+    !session.user.active ||
+    (session.user.clinic && !session.user.clinic.active)
   ) {
     return null;
   }
@@ -107,6 +110,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     clinicName: session.user.clinic?.name ?? "LalVexa VetPet",
     clinicCity: session.user.clinic?.city ?? "",
     totpEnabled: session.user.totpEnabled,
+    modules: session.user.clinic ? parseModules(session.user.clinic.modules) : [],
     grants: session.user.grants.map((grant) => ({
       resource: grant.resource,
       action: grant.action,
@@ -147,6 +151,8 @@ export function userCan(user: SessionUser, resource: Resource, action: Action) {
 export async function requireAccess(resource: Resource, action: Action) {
   const user = await requireClinicUser();
   if (!userCan(user, resource, action)) return null;
+  const needed = MODULE_FOR_RESOURCE[resource];
+  if (needed && !user.modules.includes(needed)) return null;
   return user;
 }
 

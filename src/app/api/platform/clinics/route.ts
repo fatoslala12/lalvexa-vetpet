@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Të dhënat e klinikës së re janë të paplota." }, { status: 400 });
   }
 
+  const plan = await prisma.planDefinition.findUnique({ where: { code: "professional" } });
   const clinic = await prisma.clinic.create({
     data: {
       name: parsed.data.name,
@@ -60,7 +61,8 @@ export async function POST(request: Request) {
       phone: parsed.data.phone,
       email: parsed.data.email,
       nipt: parsed.data.nipt,
-      subscription: { create: { plan: "Klinikë", status: "TRIAL", seats: 8 } },
+      modules: plan?.modules ?? ["appointments", "patients", "clients", "clinical", "lab", "pharmacy", "invoices", "reports"],
+      subscription: { create: { plan: plan?.name ?? "Professional", status: "TRIAL", seats: plan?.maxUsers ?? 25 } },
       branches: {
         create: { name: "Dega qendrore", address: parsed.data.address, phone: parsed.data.phone },
       },

@@ -61,7 +61,7 @@ export function LoginForm() {
       initial={reduce ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 220, damping: 24 }}
-      className="login-panel w-full max-w-md rounded-[28px] border border-white/70 p-5 md:p-6"
+      className="login-panel w-full rounded-[28px] border border-white/70 p-4 sm:p-6"
     >
       <div className="mb-6">
         <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">LalVexa VetPet</p>
@@ -75,7 +75,7 @@ export function LoginForm() {
           <>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" autoComplete="username" className="h-10 px-3" value={email} onChange={(event) => setEmail(event.target.value)} required />
+              <Input id="email" type="email" autoComplete="username" className="h-11 px-3" value={email} onChange={(event) => setEmail(event.target.value)} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Fjalëkalimi</Label>
@@ -83,7 +83,7 @@ export function LoginForm() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  className="h-10 px-3 pr-10"
+                  className="h-11 px-3 pr-10"
                   autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -104,7 +104,7 @@ export function LoginForm() {
           </div>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" className="h-10 w-full" disabled={pending}>
+        <Button type="submit" className="h-11 w-full" disabled={pending}>
           {pending ? "Duke hyrë…" : "Hyr"}
         </Button>
         <Link href="/harruat-fjalekalimin" className="block text-center text-sm text-primary">Harrova fjalëkalimin</Link>
@@ -116,10 +116,10 @@ export function LoginForm() {
             <button
               key={account.email}
               type="button"
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-xs hover:bg-background"
+              className="flex w-full flex-col rounded-lg px-2 py-1.5 text-left text-xs hover:bg-background sm:flex-row sm:items-center sm:justify-between"
               onClick={() => setEmail(account.email)}
             >
-              <span>{account.email}</span>
+              <span className="break-all">{account.email}</span>
               <span className="text-muted-foreground">{account.role}</span>
             </button>
           ))}

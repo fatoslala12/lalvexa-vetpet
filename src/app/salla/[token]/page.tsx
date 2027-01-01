@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 async function MonitorBody({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const clinic = await prisma.clinic.findUnique({ where: { waitingRoomToken: token } });
-  if (!clinic) notFound();
+  if (!clinic?.active) notFound();
 
   const start = startOfTiraneDay();
   const end = addDays(start, 1);

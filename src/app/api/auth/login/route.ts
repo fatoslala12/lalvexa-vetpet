@@ -41,6 +41,7 @@ export async function POST(request: Request) {
 
   const user = await prisma.user.findUnique({
     where: { email: parsed.data.email.toLowerCase() },
+    include: { clinic: { select: { active: true } } },
   });
 
   if (!user || !user.active || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
@@ -52,6 +53,10 @@ export async function POST(request: Request) {
       ip,
     });
     return NextResponse.json({ error: "Email ose fjalëkalimi është i pasaktë." }, { status: 401 });
+  }
+
+  if (user.clinic && !user.clinic.active) {
+    return NextResponse.json({ error: "Klinika është e çaktivizuar." }, { status: 403 });
   }
 
   if (user.totpEnabled && user.totpSecret) {

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   const challenge = await prisma.loginChallenge.findUnique({
     where: { tokenHash: hashOpaqueToken(token) },
-    include: { user: true },
+    include: { user: { include: { clinic: { select: { active: true } } } } },
   });
   if (!challenge || challenge.expiresAt < new Date() || !challenge.user.totpSecret) {
     return NextResponse.json({ error: "Sesioni i verifikimit ka skaduar." }, { status: 401 });
@@ -45,6 +45,10 @@ export async function POST(request: Request) {
       resource: "sessions",
     });
     return NextResponse.json({ error: "Kodi i verifikimit është i pasaktë." }, { status: 401 });
+  }
+
+  if (challenge.user.clinic && !challenge.user.clinic.active) {
+    return NextResponse.json({ error: "Klinika është e çaktivizuar." }, { status: 403 });
   }
 
   await prisma.loginChallenge.delete({ where: { id: challenge.id } });

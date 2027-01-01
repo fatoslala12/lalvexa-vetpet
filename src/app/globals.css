@@ -323,7 +323,15 @@ a:active {
 }
 
 .sidebar-nav {
-  overflow: hidden;
+  overflow-x: hidden;
+}
+
+.sidebar-scroll {
+  scrollbar-width: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .app-header {
