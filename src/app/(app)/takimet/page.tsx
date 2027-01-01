@@ -97,15 +97,15 @@ async function AppointmentsBody({
   ]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div>
         <h1 className="page-title">Kalendari</h1>
         <p className="text-sm text-muted-foreground">Axhenda e {user.clinicName} · {formatDate(`${date}T12:00:00Z`)}</p>
       </div>
       {(bookings.length > 0 || changes.length > 0) && userCan(user, "appointments", "UPDATE") && (
         <div className="grid gap-3 lg:grid-cols-2">
-          <section className="rounded-2xl border bg-card p-4">
-            <h2 className="font-medium">Kërkesa rezervimi</h2>
+          <section className="surface-card p-4">
+            <h2 className="section-title">Kërkesa rezervimi</h2>
             {bookings.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nuk ka kërkesa në pritje.</p>}
             {bookings.map((booking) => (
               <div key={booking.id} className="mt-3 flex items-center justify-between gap-3 text-sm">
@@ -114,8 +114,8 @@ async function AppointmentsBody({
               </div>
             ))}
           </section>
-          <section className="rounded-2xl border bg-card p-4">
-            <h2 className="font-medium">Ndryshime takimi</h2>
+          <section className="surface-card p-4">
+            <h2 className="section-title">Ndryshime takimi</h2>
             {changes.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nuk ka kërkesa ndryshimi.</p>}
             {changes.map((change) => (
               <div key={change.id} className="mt-3 flex items-center justify-between gap-3 text-sm">

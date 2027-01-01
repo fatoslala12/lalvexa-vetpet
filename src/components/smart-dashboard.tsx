@@ -48,9 +48,32 @@ const kpiIcon = {
 const actionLabel: Record<string, string> = {
   LOGIN: "Hyrje në sistem",
   LOGIN_FAILED: "Hyrje e dështuar",
+  LOGOUT: "Dalje nga sistemi",
   UPDATE: "Përditësim",
   CREATE: "Regjistrim",
   DELETE: "Fshirje",
+  VIEW: "Shikim",
+  EXPORT: "Eksport",
+  MANAGE: "Administrim",
+};
+
+const resourceLabel: Record<string, string> = {
+  sessions: "Sesionet",
+  patients: "Kafshët",
+  clients: "Pronarët",
+  appointments: "Takimet",
+  clinical_records: "Kartelat",
+  invoices: "Faturat",
+  payments: "Pagesat",
+  pharmacy: "Farmacia",
+  inventory: "Magazina",
+  staff: "Stafi",
+  clinic_settings: "Konfigurimet",
+  tasks: "Detyrat",
+  notifications: "Njoftimet",
+  reports: "Raportet",
+  audit: "Auditimi",
+  lab: "Laboratori",
 };
 
 type DashboardPayload = {
@@ -102,13 +125,8 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
         </div>
       </div>
       <div className="reveal-stagger grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {data.kpis.slice(0, 4).map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
+        {data.kpis.map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
       </div>
-      {data.kpis.length > 4 && (
-        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-          {data.kpis.slice(4).map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
-        </div>
-      )}
       <div className="grid items-start gap-3 xl:grid-cols-[1.05fr_0.95fr]">
         <div className="space-y-3">
           <section className="surface-card p-3">
@@ -157,7 +175,7 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
                 <span className="activity-dot" />
                 <span>
                   <span className="block text-sm font-medium">{actionLabel[item.title] ?? item.title}</span>
-                  <span className="text-xs text-muted-foreground">{item.detail}</span>
+                  <span className="text-xs text-muted-foreground">{resourceLabel[item.detail] ?? item.detail}</span>
                 </span>
                 <span className="text-[11px] text-muted-foreground">{item.at}</span>
               </div>

@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { useReducedMotion } from "framer-motion";
+import { formatMoney, formatNumber } from "@/lib/format";
 
 export function RevenueChart({ data }: { data: { label: string; value: number }[] }) {
   const reduce = useReducedMotion();
@@ -30,7 +31,7 @@ export function RevenueChart({ data }: { data: { label: string; value: number }[
           <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
           <YAxis tickLine={false} axisLine={false} fontSize={11} width={48} />
           <Tooltip
-            formatter={(value) => [`${Number(value).toLocaleString("sq-AL")} ALL`, "Të ardhura"]}
+            formatter={(value) => [formatMoney(Number(value)), "Të ardhura"]}
             contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0" }}
           />
           <Area
@@ -77,7 +78,7 @@ export function BarListChart({ data, money }: { data: { label: string; value: nu
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" opacity={0.08} />
             <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} />
             <YAxis type="category" dataKey="label" tickLine={false} axisLine={false} fontSize={11} width={148} />
-            <Tooltip formatter={(value) => [money ? `${Number(value).toLocaleString("sq-AL")} ALL` : Number(value), "Vlera"]} />
+            <Tooltip formatter={(value) => [money ? formatMoney(Number(value)) : formatNumber(Number(value)), "Vlera"]} />
             <Bar dataKey="value" fill="#0D766E" radius={[0, 8, 8, 0]} isAnimationActive={false} />
           </BarChart>
         ) : (
@@ -85,7 +86,7 @@ export function BarListChart({ data, money }: { data: { label: string; value: nu
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" opacity={0.08} />
             <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval={0} />
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} width={36} />
-            <Tooltip formatter={(value) => [money ? `${Number(value).toLocaleString("sq-AL")} ALL` : Number(value), "Vlera"]} />
+            <Tooltip formatter={(value) => [money ? formatMoney(Number(value)) : formatNumber(Number(value)), "Vlera"]} />
             <Bar dataKey="value" fill="#0D766E" radius={[8, 8, 0, 0]} isAnimationActive={false} />
           </BarChart>
         )}

@@ -69,7 +69,7 @@ export function ClinicSettingsForm({ clinic, canEdit }: { clinic: ClinicForm; ca
 
   return (
     <div className="space-y-4">
-      <form onSubmit={save} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+      <form onSubmit={save} className="surface-card grid gap-3 p-4 md:grid-cols-2">
         {[
           ["name", "Emri"],
           ["nipt", "NIPT"],

@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import {
   Bell,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   Clock3,
   Command,
@@ -41,7 +42,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { roleLabel } from "@/lib/labels";
 import type { SessionUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -50,6 +50,8 @@ import { cn } from "cn";
 const groups = [
   {
     title: "Puna e përditshme",
+    short: "Puna",
+    icon: LayoutDashboard,
     items: [
       { href: "/paneli", label: "Paneli", icon: LayoutDashboard },
       { href: "/takimet", label: "Kalendari", icon: CalendarDays },
@@ -60,6 +62,8 @@ const groups = [
   },
   {
     title: "Menaxhimi klinik",
+    short: "Klinika",
+    icon: Stethoscope,
     items: [
       { href: "/pacientet", label: "Kafshët", icon: PawPrint },
       { href: "/klientet", label: "Pronarët", icon: Users },
@@ -74,6 +78,8 @@ const groups = [
   },
   {
     title: "Administrimi",
+    short: "Admin",
+    icon: BarChart3,
     items: [
       { href: "/farmacia", label: "Farmacia dhe magazina", icon: Pill },
       { href: "/petshop", label: "Pet Shop", icon: ShoppingBag },
@@ -83,6 +89,8 @@ const groups = [
   },
   {
     title: "Sistemi",
+    short: "Sistemi",
+    icon: Settings,
     items: [
       { href: "/cilesimet", label: "Konfigurimet", icon: Settings },
       { href: "/cilesimet#personeli", label: "Stafi", icon: Users },
@@ -131,19 +139,17 @@ export function AppShell({
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [recent, setRecent] = useState<string[]>([]);
   const [online, setOnline] = useState(true);
   const [branchId, setBranchId] = useState("");
   const [sessionSoon, setSessionSoon] = useState(false);
+  const [openedGroup, setOpenedGroup] = useState<{ path: string; group: string } | null>(null);
 
   useEffect(() => {
     const storedFavorites = JSON.parse(window.localStorage.getItem("lalvexa-favorites") || "[]") as string[];
     const storedBranch = window.localStorage.getItem("lalvexa-branch") || "";
-    const storedRecent = JSON.parse(window.localStorage.getItem("lalvexa-recent") || "[]") as Array<string | { href: string }>;
     queueMicrotask(() => {
       setFavorites(storedFavorites);
       setBranchId(storedBranch);
-      setRecent(storedRecent.map((item) => typeof item === "string" ? item : item.href));
     });
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -168,7 +174,6 @@ export function AppShell({
     const hrefs = previous.map((item) => typeof item === "string" ? item : item.href);
     const next = [pathname, ...hrefs.filter((item) => item !== pathname)].slice(0, 6);
     window.localStorage.setItem("lalvexa-recent", JSON.stringify(next.map((href) => ({ href, label: href === pathname ? label : href }))));
-    queueMicrotask(() => setRecent(next));
   }, [pathname, visibleNav]);
 
   useEffect(() => {
@@ -266,21 +271,25 @@ export function AppShell({
     router.push(href);
   }
 
+  const currentGroup = groups.find((group) => group.items.some((item) => allowedHrefs.includes(item.href) && (pathname === item.href.split("#")[0] || pathname.startsWith(`${item.href.split("#")[0]}/`))))?.title ?? null;
+  const expandedGroup = openedGroup?.path === pathname ? openedGroup.group : currentGroup;
+
   const sidebar = (
     <div className="app-sidebar flex h-full flex-col">
-      <div className={cn("flex items-center px-3 py-3", collapsed && "justify-center px-2")}>
+      <div className={cn("flex items-center px-3 pt-3 pb-2", collapsed && "justify-center px-2")}>
         <div className={cn("rounded-xl bg-white px-2 py-1 shadow-sm", collapsed && "px-1")}>
           <BrandMark collapsed={collapsed} />
         </div>
       </div>
       {!collapsed && (
-        <div className="space-y-2 px-3 pb-3">
-          <p className="truncate px-2 text-xs text-muted-foreground">{user.clinicName}</p>
-          {branches.length > 0 && (
-            <label className="block px-1 text-xs text-muted-foreground">
-              Dega aktive
+        <div className="px-3 pb-2">
+          <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
+            <p className="truncate text-sm font-medium text-white">{user.clinicName}</p>
+            <p className="truncate text-[11px] text-slate-300">{roleLabel[user.role]}</p>
+            {branches.length > 0 && (
               <select
-                className="mt-1 h-9 w-full rounded-lg border bg-background px-2 text-sm text-foreground"
+                aria-label="Dega aktive"
+                className="mt-2 h-8 w-full rounded-lg border px-2 text-xs"
                 value={branchId}
                 onChange={(event) => {
                   setBranchId(event.target.value);
@@ -294,66 +303,70 @@ export function AppShell({
                 <option value="">Të gjitha degët</option>
                 {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
               </select>
-            </label>
-          )}
+            )}
+          </div>
         </div>
       )}
-      <nav className="flex-1 space-y-4 overflow-auto px-2 pb-3">
+      <nav className="sidebar-nav min-h-0 flex-1 space-y-1 overflow-hidden px-2 pb-2">
         {groups.map((group) => {
           const items = group.items.filter((item) => allowedHrefs.includes(item.href));
           if (items.length === 0) return null;
+          const open = !collapsed && expandedGroup === group.title;
+          const GroupIcon = group.icon;
+          const groupActive = currentGroup === group.title;
           return (
-            <div key={group.title}>
-              {!collapsed && <p className="nav-group px-3 pb-1 text-[11px] font-semibold uppercase">{group.title}</p>}
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                  const Icon = item.icon;
-                  const link = (
-                    <Link
-                      href={item.href}
-                      onClick={() => { setMobileOpen(false); setMoreOpen(false); }}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition-all duration-200",
-                        active ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                        collapsed && "justify-center px-2",
-                      )}
-                    >
-                      <Icon className="size-4" />
-                      {!collapsed && item.label}
-                    </Link>
-                  );
-                  if (!collapsed) return <div key={item.href}>{link}</div>;
-                  return (
-                    <Tooltip key={item.href}>
-                      <TooltipTrigger render={link} />
-                      <TooltipContent side="right">{item.label}</TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-              </div>
+            <div key={group.title} className="rounded-2xl">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => {
+                  if (collapsed) {
+                    window.localStorage.setItem("lalvexa-sidebar", "open");
+                    window.dispatchEvent(new Event("lalvexa-sidebar"));
+                  }
+                  setOpenedGroup({ path: pathname, group: group.title });
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition",
+                  groupActive ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white",
+                  collapsed && "justify-center px-2",
+                )}
+              >
+                <GroupIcon className="size-4 shrink-0" />
+                {!collapsed && <span className="flex-1 font-medium">{group.short}</span>}
+                {!collapsed && <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />}
+              </button>
+              {open && (
+                <div className="mt-1 space-y-0.5 pb-1 pl-1">
+                  {items.map((item) => {
+                    const active = !item.href.includes("#") && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => { setMobileOpen(false); setMoreOpen(false); }}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-xl px-2.5 py-1 text-[13px] transition-all duration-200",
+                          active ? "bg-accent font-medium text-accent-foreground" : "text-slate-300 hover:bg-white/5 hover:text-white",
+                        )}
+                      >
+                        <Icon className="size-3.5" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+              {collapsed && (
+                <span className="sr-only">{group.title}</span>
+              )}
             </div>
           );
         })}
-        {!collapsed && favorites.length > 0 && (
-          <div>
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Të preferuarat</p>
-            {favorites.filter((href) => allowedHrefs.some((allowed) => href === allowed || href.startsWith(`${allowed.split("#")[0]}/`))).map((href) => (
-              <Link key={href} href={href} className="block rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">{visibleNav.find((item) => href === item.href || href.startsWith(`${item.href.split("#")[0]}/`))?.label ?? href}</Link>
-            ))}
-          </div>
-        )}
-        {!collapsed && recent.length > 0 && (
-          <div>
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Të hapura së fundmi</p>
-            {recent.filter((href) => allowedHrefs.some((allowed) => href === allowed.split("#")[0] || href.startsWith(`${allowed.split("#")[0]}/`))).map((href) => (
-              <Link key={href} href={href} className="block rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted">{visibleNav.find((item) => href === item.href.split("#")[0] || href.startsWith(`${item.href.split("#")[0]}/`))?.label ?? "Faqe"}</Link>
-            ))}
-          </div>
-        )}
       </nav>
-      <div className="border-t p-2">
-        <button type="button" onClick={toggleCollapsed} className="hidden w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted lg:flex">
+      <div className="border-t border-white/10 p-2">
+        <button type="button" onClick={toggleCollapsed} className="hidden w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white lg:flex">
           <ChevronLeft className={cn("size-4 transition-transform duration-200", collapsed && "rotate-180")} />
           {!collapsed && "Palos menunë"}
         </button>
@@ -380,8 +393,8 @@ export function AppShell({
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Hap menunë">
               <Menu />
             </Button>
-            <div className="hidden min-w-0 max-w-40 2xl:block">
-              <p className="truncate text-xs text-muted-foreground">{user.clinicName}{branchId ? ` · ${branches.find((branch) => branch.id === branchId)?.name ?? ""}` : ""}</p>
+            <div className="hidden min-w-0 max-w-44 md:block">
+              <p className="truncate text-[11px] text-muted-foreground">{user.clinicName}</p>
               <p className="truncate text-sm font-medium">{current?.label ?? "LalVexa VetPet"}</p>
             </div>
             <button type="button" onClick={() => setCommandOpen(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-card/90 px-3 text-sm text-muted-foreground shadow-sm transition hover:border-primary/40">

@@ -26,15 +26,19 @@ export function formatDateTime(value: Date | string) {
   return `${formatDate(value)} ${formatTime(value)}`;
 }
 
+function groupThousands(value: number) {
+  const rounded = Math.round(value);
+  const sign = rounded < 0 ? "-" : "";
+  const digits = String(Math.abs(rounded));
+  return `${sign}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`;
+}
+
 export function formatMoney(amount: number) {
-  const formatted = new Intl.NumberFormat("sq-AL", {
-    maximumFractionDigits: 0,
-  }).format(Math.round(amount));
-  return `${formatted} ALL`;
+  return `${groupThousands(amount)} ALL`;
 }
 
 export function formatNumber(value: number) {
-  return new Intl.NumberFormat("sq-AL", { maximumFractionDigits: 0 }).format(value);
+  return groupThousands(value);
 }
 
 export function tiraneYmd(reference: Date) {
