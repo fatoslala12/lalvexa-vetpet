@@ -201,8 +201,7 @@ async function PatientBody({
           ))}
           {userCan(user, "patients", "UPDATE") && (
             <Card className="border-0 shadow-sm md:col-span-3">
-              <CardHeader><CardTitle>Përditëso kartelën</CardTitle></CardHeader>
-              <CardContent>
+              <CardContent className="pt-4">
                 <AnimalEditForm
                   patient={{
                     id: patient.id,

@@ -16,9 +16,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatMoney } from "@/lib/format";
-import { auditActionText, auditResourceText } from "@/lib/audit-labels";
+import type { ActivityEvent } from "@/lib/activity-detail";
 import { AnimatedValue } from "@/components/animated-value";
 import { BarListChart, CompareChart } from "@/components/dashboard-charts";
+import { EventFeed } from "@/components/event-feed";
 
 const kpiIcon = {
   visits: Activity,
@@ -51,7 +52,8 @@ type DashboardPayload = {
   kpis: { key: string; label: string; value: number; hint: string; money?: boolean; previous?: number; href?: string }[];
   agenda: { id: string; time: string; title: string; detail: string; href: string }[];
   drafts: { id: string; title: string; detail: string; href: string }[];
-  activity: { id: string; title: string; detail: string; at: string }[];
+  activity: ActivityEvent[];
+  auditHref?: string;
   charts: {
     visitsByMonth: { label: string; value: number }[];
     revenueByService: { label: string; value: number }[];
@@ -75,7 +77,8 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
     const load = async () => {
       const response = await fetch(`/api/dashboard?${params.toString()}`);
       if (!response.ok) return;
-      setData(await response.json());
+      const next = await response.json();
+      setData((current) => ({ ...next, auditHref: current.auditHref }));
     };
     void load();
     const timer = window.setInterval(() => { void load(); }, 20000);
@@ -137,19 +140,15 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
           )}
         </div>
         <section className="surface-card p-3">
-          <h2 className="section-title">Aktiviteti i fundit</h2>
-          <div className="mt-2">
-            {data.activity.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka veprime të regjistruara në këtë periudhë.</p>}
-            {data.activity.map((item) => (
-              <div key={item.id} className="activity-row">
-                <span className="activity-dot" />
-                <span>
-                  <span className="block text-sm font-medium">{auditActionText(item.title)}</span>
-                  <span className="text-xs text-muted-foreground">{auditResourceText(item.detail)}</span>
-                </span>
-                <span className="text-[11px] text-muted-foreground">{item.at}</span>
-              </div>
-            ))}
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="section-title">Aktiviteti i fundit</h2>
+              <p className="text-xs text-muted-foreground">Kush e bëri, çfarë u prek dhe kur u regjistrua.</p>
+            </div>
+            {data.auditHref && <Link href={data.auditHref} className="text-xs text-primary">Hap auditimin</Link>}
+          </div>
+          <div className="mt-3">
+            <EventFeed events={data.activity} empty="Nuk ka veprime të regjistruara në këtë periudhë." />
           </div>
         </section>
       </div>

@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { addDays, formatDateTime, formatTime, startOfTiraneDay } from "@/lib/format";
+import { addDays, formatTime, startOfTiraneDay } from "@/lib/format";
 import { invoiceBalance } from "@/lib/finance";
 import { invoiceTotal } from "@/lib/queries";
 import { speciesLabel } from "@/lib/labels";
+import { describeAuditLogs } from "@/lib/activity-detail";
 import type { Role } from "@/generated/prisma/client";
 
 export type Kpi = {
@@ -153,11 +154,11 @@ export async function getSmartDashboard(
       where: {
         clinicId,
         createdAt: { gte: periodStart, lt: tomorrow },
-        action: { notIn: ["LOGIN", "LOGOUT", "LOGIN_FAILED", "LOGIN_2FA_FAILED", "DENY"] },
+        action: { notIn: ["LOGIN", "LOGOUT", "LOGIN_FAILED", "LOGIN_2FA_FAILED", "DENY", "EXPORT"] },
       },
       orderBy: { createdAt: "desc" },
       take: 8,
-      select: { id: true, action: true, resource: true, createdAt: true },
+      include: { actor: { select: { fullName: true, role: true } } },
     }),
   ]);
 
@@ -210,6 +211,7 @@ export async function getSmartDashboard(
   const upcoming = await prisma.appointment.count({
     where: { clinicId, startsAt: { gte: tomorrow }, status: { in: ["SCHEDULED", "CONFIRMED"] }, ...branchFilter },
   });
+  const activityEvents = await describeAuditLogs(clinicId, activity);
 
   const allKpis: Kpi[] = [
     { key: "visits", label: "Vizitat e sotme", value: visitsToday, previous: visitsPreviousToday, hint: "Vizita të finalizuara sot", href: "/vizitat" },
@@ -255,12 +257,7 @@ export async function getSmartDashboard(
       detail: visit.complaint,
       href: `/vizitat/${visit.id}`,
     })),
-    activity: activity.map((item) => ({
-      id: item.id,
-      title: item.action,
-      detail: item.resource,
-      at: formatDateTime(item.createdAt),
-    })),
+    activity: activityEvents,
     charts: {
       visitsByMonth,
       revenueByService: [...revenueByService.entries()].map(([label, value]) => ({ label, value: Math.round(value) })).sort((a, b) => b.value - a.value).slice(0, 8),

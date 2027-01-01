@@ -236,21 +236,99 @@ a:active {
   font-variant-numeric: tabular-nums;
 }
 
-.activity-row {
+.event-feed {
   display: grid;
-  grid-template-columns: 0.7rem 1fr auto;
   gap: 0.65rem;
-  align-items: start;
-  padding: 0.35rem 0;
 }
 
-.activity-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-top: 0.35rem;
+.event-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  border: 1px solid rgb(226 232 240 / 0.9);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff, #f7fbfb);
+  padding: 0.8rem;
+}
+
+.event-icon,
+.event-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #e7f6f4;
+  color: #0d766e;
+}
+
+.event-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.event-kind {
+  height: 2.1rem;
+  padding: 0 0.55rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.event-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.event-facts div {
+  border-radius: 10px;
+  background: rgb(244 248 248 / 0.95);
+  padding: 0.35rem 0.5rem;
+}
+
+.event-facts dt {
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #526274;
+}
+
+.event-facts dd {
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pencil-button {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  background: #14b8a6;
-  box-shadow: 0 0 0 4px rgb(20 184 166 / 0.14);
+  border: 1px solid #d5dee8;
+  background: white;
+  color: #0d766e;
+  box-shadow: 0 6px 14px rgb(13 118 110 / 0.08);
+}
+
+.pencil-button:hover {
+  border-color: #14b8a6;
+  background: #e7f6f4;
+}
+
+.read-field {
+  border-radius: 14px;
+  background: #f4f8f8;
+  padding: 0.7rem 0.8rem;
+}
+
+@media (min-width: 768px) {
+  .event-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .data-table tbody tr {

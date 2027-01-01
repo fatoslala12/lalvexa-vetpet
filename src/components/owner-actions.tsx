@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileField } from "@/components/file-field";
+import { PencilEdit, ReadField } from "@/components/pencil-edit";
 
 type OwnerValues = {
   id?: string;
@@ -37,10 +38,11 @@ const emptyOwner: OwnerValues = {
   preferCall: true,
 };
 
-export function OwnerForm({ initial, onDone }: { initial?: OwnerValues; onDone?: () => void }) {
+export function OwnerForm({ initial, onDone, canEdit = true }: { initial?: OwnerValues; onDone?: () => void; canEdit?: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<OwnerValues>(initial ?? emptyOwner);
   const [pending, setPending] = useState(false);
+  const closeEdit = useRef<(() => void) | null>(null);
 
   function set<K extends keyof OwnerValues>(key: K, value: OwnerValues[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -62,12 +64,13 @@ export function OwnerForm({ initial, onDone }: { initial?: OwnerValues; onDone?:
     }
     toast.success(form.id ? "Të dhënat e pronarit u përditësuan." : "Pronari u regjistrua.");
     if (!form.id) setForm(emptyOwner);
+    closeEdit.current?.();
     onDone?.();
     if (!form.id && data.client?.id) router.push(`/klientet/${data.client.id}`);
     else router.refresh();
   }
 
-  return (
+  const fields = (
     <form onSubmit={onSubmit} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
       <div className="space-y-1"><Label htmlFor="firstName">Emri</Label><Input id="firstName" value={form.firstName} onChange={(e) => set("firstName", e.target.value)} required /></div>
       <div className="space-y-1"><Label htmlFor="lastName">Mbiemri</Label><Input id="lastName" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} required /></div>
@@ -84,6 +87,38 @@ export function OwnerForm({ initial, onDone }: { initial?: OwnerValues; onDone?:
       </div>
       <Button type="submit" disabled={pending} className="md:col-span-2">{pending ? "Duke ruajtur…" : form.id ? "Ruaj ndryshimet" : "Regjistro pronarin"}</Button>
     </form>
+  );
+
+  if (!form.id) return fields;
+
+  return (
+    <PencilEdit
+      canEdit={canEdit}
+      title="Të dhënat e pronarit"
+      view={(
+        <div className="grid gap-2 md:grid-cols-2">
+          <ReadField label="Emri" value={form.firstName} />
+          <ReadField label="Mbiemri" value={form.lastName} />
+          <ReadField label="Telefoni" value={form.phone} />
+          <ReadField label="Email" value={form.email} />
+          <ReadField label="Qyteti" value={form.city} />
+          <ReadField label="Adresa" value={form.address} />
+          <ReadField label="Kontakt alternativ" value={form.altContactName} />
+          <ReadField label="Telefoni alternativ" value={form.altContactPhone} />
+          <ReadField label="Komunikimi" value={[form.preferCall ? "telefon" : "", form.preferEmail ? "email" : "", form.preferSms ? "SMS" : ""].filter(Boolean).join(", ")} />
+        </div>
+      )}
+    >
+      {(close) => {
+        closeEdit.current = close;
+        return (
+          <div className="space-y-2">
+            {fields}
+            <Button type="button" variant="outline" onClick={() => { setForm(initial ?? emptyOwner); close(); }}>Anulo</Button>
+          </div>
+        );
+      }}
+    </PencilEdit>
   );
 }
 

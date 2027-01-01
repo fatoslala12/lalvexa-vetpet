@@ -7,6 +7,7 @@ import { addDays, formatDate, formatMoney, startOfTiraneDay, startOfTiraneYmd, t
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbanianDateField } from "@/components/albanian-date-field";
+import { ReportRows } from "@/components/report-rows";
 
 async function ReportsBody({
   searchParams,
@@ -93,13 +94,13 @@ async function ReportsBody({
           <a className="text-primary" href={`/api/reports/export?${query}&format=pdf`}>PDF</a>
         </div>
       )}
-      <Card className="border-0 shadow-sm">
-        <CardHeader><CardTitle>Rreshtat e raportit</CardTitle></CardHeader>
-        <CardContent className="space-y-1 text-sm">
-          {report.rows.length === 0 && <p className="text-muted-foreground">Nuk ka të dhëna për këta filtra.</p>}
-          {report.rows.slice(0, 30).map((row, index) => <p key={`${row.kind}-${index}`}>{row.kind} · {row.subject} · {row.detail}</p>)}
-        </CardContent>
-      </Card>
+      <section className="surface-card p-4">
+        <div className="mb-3">
+          <h2 className="section-title">Rreshtat e fundit të raportit</h2>
+          <p className="text-xs text-muted-foreground">Më të rejat në krye, me datë, pronar, përgjegjës, degë, status dhe shumë.</p>
+        </div>
+        <ReportRows rows={report.rows.slice(0, 40)} />
+      </section>
     </div>
   );
 }

@@ -8,6 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pencil } from "lucide-react";
+import { ReadField } from "@/components/pencil-edit";
+import { AlbanianDateField } from "@/components/albanian-date-field";
+import { formatAlbanianDateInput } from "@/lib/albanian-date";
 
 export type VisitDraft = {
   id: string;
@@ -71,9 +75,10 @@ export function VisitEditor({
   const [savedAt, setSavedAt] = useState("");
   const [dirty, setDirty] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const timer = useRef<number | null>(null);
   const ready = useRef(false);
-  const locked = visit.status === "FINALIZED" || !canEdit;
+  const locked = visit.status === "FINALIZED" || !canEdit || !editing;
   const active = useMemo(() => sections.find((item) => item.id === section) ?? sections[0], [section]);
 
   useEffect(() => {
@@ -203,38 +208,70 @@ export function VisitEditor({
           ))}
         </nav>
         <div className="surface-card space-y-4 p-4">
-          <div className="space-y-1">
-            <Label>Veterineri përgjegjës</Label>
-            <select
-              disabled={locked}
-              value={draft.vetId}
-              onChange={(event) => setDraft((current) => ({ ...current, vetId: event.target.value }))}
-              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
-            >
-              {vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}
-            </select>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              {visit.status === "FINALIZED"
+                ? "Vizita është e finalizuar. Korrigjimet bëhen me shtesa."
+                : editing
+                  ? "Po ndryshon këtë seksion."
+                  : "Të dhënat shfaqen të mbyllura. Lapsi i hap për ndryshim."}
+            </p>
+            {visit.status === "DRAFT" && canEdit && !editing && (
+              <button type="button" className="pencil-button" aria-label="Ndrysho vizitën" onClick={() => setEditing(true)}>
+                <Pencil className="size-4" />
+              </button>
+            )}
+            {editing && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>Mbyll ndryshimin</Button>
+            )}
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {active.fields.map(([key, label, kind]) => (
-              <div key={key} className={kind === "area" ? "space-y-1 md:col-span-2" : "space-y-1"}>
-                <Label>{label}</Label>
-                {kind === "area" ? (
-                  <Textarea
-                    disabled={locked}
-                    value={draft[key]}
-                    onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
-                  />
-                ) : (
-                  <Input
-                    disabled={locked}
-                    type={key === "nextCheckAt" ? "date" : "text"}
-                    value={draft[key]}
-                    onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
-                  />
-                )}
+          {locked ? (
+            <div className="grid gap-2 md:grid-cols-2">
+              <ReadField label="Veterineri përgjegjës" value={vets.find((vet) => vet.id === draft.vetId)?.name ?? ""} />
+              {active.fields.map(([key, label, kind]) => (
+                <div key={key} className={kind === "area" ? "md:col-span-2" : ""}>
+                  <ReadField label={label} value={key === "nextCheckAt" ? formatAlbanianDateInput(draft[key]) : draft[key]} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <Label>Veterineri përgjegjës</Label>
+                <select
+                  value={draft.vetId}
+                  onChange={(event) => setDraft((current) => ({ ...current, vetId: event.target.value }))}
+                  className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+                >
+                  {vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}
+                </select>
               </div>
-            ))}
-          </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {active.fields.map(([key, label, kind]) => (
+                  <div key={key} className={kind === "area" ? "space-y-1 md:col-span-2" : "space-y-1"}>
+                    <Label>{label}</Label>
+                    {kind === "area" ? (
+                      <Textarea
+                        value={draft[key]}
+                        onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+                      />
+                    ) : key === "nextCheckAt" ? (
+                      <AlbanianDateField
+                        name="nextCheckAt"
+                        defaultValue={draft.nextCheckAt.slice(0, 10)}
+                        onValueChange={(value) => setDraft((current) => ({ ...current, nextCheckAt: value }))}
+                      />
+                    ) : (
+                      <Input
+                        value={draft[key]}
+                        onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
         <aside className="space-y-3">{side}</aside>
       </div>

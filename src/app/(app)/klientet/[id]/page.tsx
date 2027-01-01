@@ -61,15 +61,6 @@ async function ClientBody({ params }: { params: Promise<{ id: string }> }) {
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="border-0 shadow-sm">
-          <CardHeader><CardTitle>Të dhënat</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <p>Emri: {client.firstName} {client.lastName}</p>
-            <p>Adresa: {client.address ?? client.city}</p>
-            <p>Kontakt alternativ: {client.altContactName ?? "—"} {client.altContactPhone ?? ""}</p>
-            <p>Komunikimi: {[client.preferCall ? "telefon" : "", client.preferEmail ? "email" : "", client.preferSms ? "SMS" : ""].filter(Boolean).join(", ") || "Pa preferencë"}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-0 shadow-sm">
           <CardHeader><CardTitle>Detyrimet financiare</CardTitle></CardHeader>
           <CardContent className="space-y-1 text-sm">
             {userCan(user, "invoices", "VIEW") ? (
@@ -81,11 +72,11 @@ async function ClientBody({ params }: { params: Promise<{ id: string }> }) {
           </CardContent>
         </Card>
       </div>
-      {userCan(user, "clients", "UPDATE") && (
+      {(
         <Card className="border-0 shadow-sm">
-          <CardHeader><CardTitle>Ndrysho pronarin</CardTitle></CardHeader>
-          <CardContent>
+          <CardContent className="pt-4">
             <OwnerForm
+              canEdit={userCan(user, "clients", "UPDATE")}
               initial={{
                 id: client.id,
                 firstName: client.firstName,

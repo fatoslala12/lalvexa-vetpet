@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FileField } from "@/components/file-field";
 import { AlbanianDateTimeField } from "@/components/albanian-date-field";
+import { PencilEdit, ReadField } from "@/components/pencil-edit";
 
 export function BookingForm({
   patients,
@@ -122,7 +123,7 @@ export function MessageForm() {
 
 export function ProfileForm({ initial }: { initial: Record<string, string | boolean> }) {
   const router = useRouter();
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const response = await fetch("/api/portal/profile", {
@@ -145,30 +146,48 @@ export function ProfileForm({ initial }: { initial: Record<string, string | bool
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return toast.error(data.error ?? "Të dhënat nuk u ruajtën.");
     toast.success("Të dhënat u përditësuan.");
+    close();
     router.refresh();
   }
+  const labels = [
+    ["firstName", "Emri"],
+    ["lastName", "Mbiemri"],
+    ["phone", "Telefoni"],
+    ["email", "Email"],
+    ["city", "Qyteti"],
+    ["address", "Adresa"],
+    ["altContactName", "Kontakt alternativ"],
+    ["altContactPhone", "Telefoni alternativ"],
+  ] as const;
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-[28px] bg-white p-4 shadow-sm">
-      {[
-        ["firstName", "Emri"],
-        ["lastName", "Mbiemri"],
-        ["phone", "Telefoni"],
-        ["email", "Email"],
-        ["city", "Qyteti"],
-        ["address", "Adresa"],
-        ["altContactName", "Kontakt alternativ"],
-        ["altContactPhone", "Telefoni alternativ"],
-      ].map(([name, label]) => (
-        <label key={name} className="block text-sm">
-          {label}
-          <input name={name} defaultValue={String(initial[name] ?? "")} className="mt-1 h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3" />
-        </label>
-      ))}
-      <label className="flex gap-2 text-sm"><input type="checkbox" name="preferEmail" defaultChecked={Boolean(initial.preferEmail)} /> Email</label>
-      <label className="flex gap-2 text-sm"><input type="checkbox" name="preferSms" defaultChecked={Boolean(initial.preferSms)} /> SMS</label>
-      <label className="flex gap-2 text-sm"><input type="checkbox" name="preferCall" defaultChecked={Boolean(initial.preferCall)} /> Telefonatë</label>
-      <button className="h-11 w-full rounded-2xl bg-[#1f6b5c] text-sm font-semibold text-white">Ruaj</button>
-    </form>
+    <div className="rounded-[28px] bg-white p-4 shadow-sm">
+      <PencilEdit
+        canEdit
+        title="Të dhënat e mia"
+        view={(
+          <div className="grid gap-2">
+            {labels.map(([name, label]) => <ReadField key={name} label={label} value={String(initial[name] ?? "")} />)}
+            <ReadField label="Komunikimi" value={[initial.preferCall ? "telefonatë" : "", initial.preferEmail ? "email" : "", initial.preferSms ? "SMS" : ""].filter(Boolean).join(", ")} />
+          </div>
+        )}
+      >
+        {(close) => (
+          <form onSubmit={(event) => void submit(event, close)} className="space-y-2">
+            {labels.map(([name, label]) => (
+              <label key={name} className="block text-sm">
+                {label}
+                <input name={name} defaultValue={String(initial[name] ?? "")} className="mt-1 h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3" />
+              </label>
+            ))}
+            <label className="flex gap-2 text-sm"><input type="checkbox" name="preferEmail" defaultChecked={Boolean(initial.preferEmail)} /> Email</label>
+            <label className="flex gap-2 text-sm"><input type="checkbox" name="preferSms" defaultChecked={Boolean(initial.preferSms)} /> SMS</label>
+            <label className="flex gap-2 text-sm"><input type="checkbox" name="preferCall" defaultChecked={Boolean(initial.preferCall)} /> Telefonatë</label>
+            <button className="h-11 w-full rounded-2xl bg-[#1f6b5c] text-sm font-semibold text-white">Ruaj</button>
+            <button type="button" className="h-11 w-full rounded-2xl border text-sm" onClick={close}>Anulo</button>
+          </form>
+        )}
+      </PencilEdit>
+    </div>
   );
 }
 

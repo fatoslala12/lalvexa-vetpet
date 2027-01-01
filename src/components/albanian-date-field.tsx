@@ -18,6 +18,7 @@ type FieldProps = {
   required?: boolean;
   className?: string;
   id?: string;
+  onValueChange?: (value: string) => void;
 };
 
 function useFormReset(defaultValue: string, restore: (value: string) => void) {
@@ -32,7 +33,7 @@ function useFormReset(defaultValue: string, restore: (value: string) => void) {
   return root;
 }
 
-export function AlbanianDateField({ name, defaultValue = "", required, className, id }: FieldProps) {
+export function AlbanianDateField({ name, defaultValue = "", required, className, id, onValueChange }: FieldProps) {
   const picker = useRef<HTMLInputElement>(null);
   const visible = useRef<HTMLInputElement>(null);
   const [iso, setIso] = useState(defaultValue);
@@ -46,6 +47,7 @@ export function AlbanianDateField({ name, defaultValue = "", required, className
     if (!next.trim()) {
       setIso("");
       setText("");
+      onValueChange?.("");
       visible.current?.setCustomValidity(required ? "Shkruani datën si dd.mm.vvvv." : "");
       return;
     }
@@ -57,6 +59,7 @@ export function AlbanianDateField({ name, defaultValue = "", required, className
     }
     setIso(parsed);
     setText(formatAlbanianDateInput(parsed));
+    onValueChange?.(parsed);
     visible.current?.setCustomValidity("");
   }
 
@@ -77,6 +80,7 @@ export function AlbanianDateField({ name, defaultValue = "", required, className
           setText(event.target.value);
           const parsed = parseAlbanianDate(event.target.value);
           setIso(parsed ?? "");
+          if (parsed || !event.target.value) onValueChange?.(parsed ?? "");
           event.currentTarget.setCustomValidity(event.target.value && !parsed ? "Shkruani datën si dd.mm.vvvv." : "");
         }}
         onBlur={() => commit(text)}
@@ -99,6 +103,7 @@ export function AlbanianDateField({ name, defaultValue = "", required, className
         onChange={(event) => {
           setIso(event.target.value);
           setText(formatAlbanianDateInput(event.target.value));
+          onValueChange?.(event.target.value);
           visible.current?.setCustomValidity("");
         }}
       />

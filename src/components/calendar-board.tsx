@@ -12,6 +12,7 @@ import { PetPortrait } from "@/components/pet-portrait";
 import { formatDate, formatTime, shiftYmd } from "@/lib/format";
 import { appointmentStatusLabel } from "@/lib/labels";
 import { AlbanianDateField, AlbanianDateTimeField, AlbanianTimeField } from "@/components/albanian-date-field";
+import { PencilEdit, ReadField } from "@/components/pencil-edit";
 import type { AppointmentStatus, Species } from "@/generated/prisma/client";
 
 export type CalendarView = "ditor" | "javor" | "mujor" | "liste" | "veteriner" | "kabinet" | "dege";
@@ -460,19 +461,29 @@ export function CalendarBoard({
             <Link href={`/pacientet/${selected.patientId}`} className="inline-flex h-8 items-center rounded-lg border px-3 text-sm">Kartela</Link>
           </div>
           {canUpdate && (
-            <form
-              className="flex flex-wrap items-end gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = new FormData(event.currentTarget);
-                const [hour, minute] = String(form.get("time")).split(":").map(Number);
-                patch(selected.id, { startsAt: tiraneIso(String(form.get("day")), hour * 60 + minute) });
-              }}
+            <PencilEdit
+              canEdit
+              title="Orari"
+              view={<ReadField label="Data dhe ora" value={`${formatDate(selected.startsAt)} ${formatTime(selected.startsAt)}`} />}
             >
-              <div className="space-y-1"><Label>Data</Label><AlbanianDateField key={ymdOf(selected.startsAt)} name="day" required defaultValue={ymdOf(selected.startsAt)} /></div>
-              <div className="space-y-1"><Label>Ora</Label><AlbanianTimeField key={formatTime(selected.startsAt)} name="time" required defaultValue={formatTime(selected.startsAt)} /></div>
-              <Button type="submit" size="sm" variant="outline">Riprogramo</Button>
-            </form>
+              {(close) => (
+                <form
+                  className="flex flex-wrap items-end gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const form = new FormData(event.currentTarget);
+                    const [hour, minute] = String(form.get("time")).split(":").map(Number);
+                    patch(selected.id, { startsAt: tiraneIso(String(form.get("day")), hour * 60 + minute) });
+                    close();
+                  }}
+                >
+                  <div className="space-y-1"><Label>Data</Label><AlbanianDateField key={ymdOf(selected.startsAt)} name="day" required defaultValue={ymdOf(selected.startsAt)} /></div>
+                  <div className="space-y-1"><Label>Ora</Label><AlbanianTimeField key={formatTime(selected.startsAt)} name="time" required defaultValue={formatTime(selected.startsAt)} /></div>
+                  <Button type="submit" size="sm" variant="outline">Riprogramo</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={close}>Anulo</Button>
+                </form>
+              )}
+            </PencilEdit>
           )}
           <p className="text-xs text-muted-foreground">Statusi aktual: {appointmentStatusLabel[selected.status]}. Tërhiqe kartën në kalendar për të ndryshuar orarin.</p>
         </div>

@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { AlbanianDateField } from "@/components/albanian-date-field";
 import { Label } from "@/components/ui/label";
 import { MODULES, planLabel } from "@/lib/plans";
+import { PencilEdit, ReadField } from "@/components/pencil-edit";
+import { formatAlbanianDateInput } from "@/lib/albanian-date";
 
 const clinicFields = [
   ["name", "Emri"],
@@ -87,10 +89,11 @@ export function PlatformConsole({ clinics, plans }: { clinics: ClinicRow[]; plan
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       toast.error(data.error ?? "Klinika nuk u përditësua.");
-      return;
+      return false;
     }
     toast.success("Klinika u përditësua.");
     router.refresh();
+    return true;
   }
 
   async function savePlan(plan: PlanRow, form: HTMLFormElement) {
@@ -110,40 +113,61 @@ export function PlatformConsole({ clinics, plans }: { clinics: ClinicRow[]; plan
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       toast.error(payload.error ?? "Plani nuk u ruajt.");
-      return;
+      return false;
     }
     toast.success("Plani u ruajt.");
     router.refresh();
+    return true;
   }
 
   return (
     <div className="space-y-3">
       <section className="grid gap-3 xl:grid-cols-3">
         {plans.map((plan) => (
-          <form
-            key={plan.code}
-            className="surface-card space-y-3 p-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void savePlan(plan, event.currentTarget);
-            }}
-          >
-            <h2 className="section-title">{plan.name}</h2>
-            <div className="grid grid-cols-3 gap-2">
-              <label className="text-xs text-muted-foreground">Përdorues<Input name="maxUsers" type="number" defaultValue={plan.maxUsers} className="mt-1 h-9 bg-white" /></label>
-              <label className="text-xs text-muted-foreground">Degë<Input name="maxBranches" type="number" defaultValue={plan.maxBranches} className="mt-1 h-9 bg-white" /></label>
-              <label className="text-xs text-muted-foreground">Hapësira MB<Input name="storageMb" type="number" defaultValue={plan.storageMb} className="mt-1 h-9 bg-white" /></label>
-            </div>
-            <div className="grid grid-cols-2 gap-1 text-xs">
-              {MODULES.map((item) => (
-                <label key={item.id} className="flex items-center gap-2">
-                  <input type="checkbox" name={`module-${item.id}`} defaultChecked={plan.modules.includes(item.id)} />
-                  {item.label}
-                </label>
-              ))}
-            </div>
-            <Button type="submit" className="h-9 w-full rounded-xl">Ruaj planin</Button>
-          </form>
+          <article key={plan.code} className="surface-card space-y-3 p-4">
+            <PencilEdit
+              canEdit
+              title={plan.name}
+              view={(
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    <ReadField label="Përdorues" value={String(plan.maxUsers)} />
+                    <ReadField label="Degë" value={String(plan.maxBranches)} />
+                    <ReadField label="Hapësira MB" value={String(plan.storageMb)} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">{plan.modules.length} module të hapura</p>
+                </div>
+              )}
+            >
+              {(close) => (
+                <form
+                  className="space-y-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void savePlan(plan, event.currentTarget).then((saved) => { if (saved) close(); });
+                  }}
+                >
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="text-xs text-muted-foreground">Përdorues<Input name="maxUsers" type="number" defaultValue={plan.maxUsers} className="mt-1 h-9 bg-white" /></label>
+                    <label className="text-xs text-muted-foreground">Degë<Input name="maxBranches" type="number" defaultValue={plan.maxBranches} className="mt-1 h-9 bg-white" /></label>
+                    <label className="text-xs text-muted-foreground">Hapësira MB<Input name="storageMb" type="number" defaultValue={plan.storageMb} className="mt-1 h-9 bg-white" /></label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 text-xs">
+                    {MODULES.map((item) => (
+                      <label key={item.id} className="flex items-center gap-2">
+                        <input type="checkbox" name={`module-${item.id}`} defaultChecked={plan.modules.includes(item.id)} />
+                        {item.label}
+                      </label>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" className="h-9 flex-1 rounded-xl">Ruaj planin</Button>
+                    <Button type="button" variant="outline" onClick={close}>Anulo</Button>
+                  </div>
+                </form>
+              )}
+            </PencilEdit>
+          </article>
         ))}
       </section>
 
@@ -171,20 +195,33 @@ export function PlatformConsole({ clinics, plans }: { clinics: ClinicRow[]; plan
               <Button type="button" variant="outline" onClick={() => patchClinic(clinic.id, { status: "ACTIVE" })}>Abonim aktiv</Button>
               <Button type="button" variant="outline" onClick={() => patchClinic(clinic.id, { status: "CANCELLED" })}>Ndërprit abonimin</Button>
             </div>
-            <form
-              className="mt-3 grid gap-2 md:grid-cols-[1fr_auto]"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const value = String(new FormData(event.currentTarget).get("renewsAt") ?? "");
-                void patchClinic(clinic.id, { renewsAt: value ? new Date(`${value}T12:00:00+01:00`).toISOString() : null });
-              }}
-            >
-              <label className="text-xs text-muted-foreground">
-                Afati i kontratës
-                <AlbanianDateField name="renewsAt" defaultValue={clinic.renewsAt?.slice(0, 10) ?? ""} className="mt-1" />
-              </label>
-              <Button type="submit" className="self-end">Ruaj afatin</Button>
-            </form>
+            <div className="mt-3">
+              <PencilEdit
+                canEdit
+                title="Afati i kontratës"
+                view={<ReadField label="Data e rinovimit" value={clinic.renewsAt ? formatAlbanianDateInput(clinic.renewsAt.slice(0, 10)) : "Pa afat"} />}
+              >
+                {(close) => (
+                  <form
+                    className="grid gap-2 md:grid-cols-[1fr_auto]"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const value = String(new FormData(event.currentTarget).get("renewsAt") ?? "");
+                      void patchClinic(clinic.id, { renewsAt: value ? new Date(`${value}T12:00:00+01:00`).toISOString() : null }).then((saved) => { if (saved) close(); });
+                    }}
+                  >
+                    <label className="text-xs text-muted-foreground">
+                      Afati i kontratës
+                      <AlbanianDateField name="renewsAt" defaultValue={clinic.renewsAt?.slice(0, 10) ?? ""} className="mt-1" />
+                    </label>
+                    <div className="flex gap-2 self-end">
+                      <Button type="submit">Ruaj afatin</Button>
+                      <Button type="button" variant="outline" onClick={close}>Anulo</Button>
+                    </div>
+                  </form>
+                )}
+              </PencilEdit>
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {MODULES.map((item) => {
                 const on = clinic.modules.includes(item.id);

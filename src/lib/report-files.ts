@@ -3,13 +3,17 @@ import PDFDocument from "pdfkit";
 import path from "node:path";
 import { formatDate, formatMoney } from "@/lib/format";
 
-export async function reportWorkbook(rows: { kind: string; date: string; subject: string; detail: string; amount: string }[]) {
+export async function reportWorkbook(rows: { kind: string; date: string; subject: string; owner: string; vet: string; branch: string; status: string; detail: string; amount: string }[]) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Raporti");
   sheet.columns = [
     { header: "Lloji", key: "kind", width: 16 },
-    { header: "Data", key: "date", width: 28 },
+    { header: "Data", key: "date", width: 22 },
     { header: "Subjekti", key: "subject", width: 24 },
+    { header: "Pronari", key: "owner", width: 24 },
+    { header: "Përgjegjësi", key: "vet", width: 22 },
+    { header: "Dega", key: "branch", width: 18 },
+    { header: "Statusi", key: "status", width: 16 },
     { header: "Detaji", key: "detail", width: 48 },
     { header: "Shuma", key: "amount", width: 12 },
   ];
@@ -22,7 +26,7 @@ export function reportPdf(input: {
   from: Date;
   to: Date;
   summary: Record<string, number>;
-  rows: { kind: string; subject: string; detail: string }[];
+  rows: { kind: string; date: string; subject: string; owner: string; status: string; detail: string; amount: string }[];
 }) {
   return new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ margin: 40 });
@@ -42,7 +46,7 @@ export function reportPdf(input: {
     doc.text(`Vaksina: ${input.summary.vaccines} · detyrime: ${formatMoney(input.summary.unpaid)}`);
     doc.moveDown();
     for (const row of input.rows.slice(0, 40)) {
-      doc.text(`${row.kind} · ${row.subject} · ${row.detail}`);
+      doc.text(`${row.date} · ${row.kind} · ${row.subject} · ${row.owner} · ${row.status} · ${row.detail}${row.amount ? ` · ${row.amount} ALL` : ""}`);
     }
     doc.end();
   });

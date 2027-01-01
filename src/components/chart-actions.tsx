@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlbanianDateField } from "@/components/albanian-date-field";
 import { Label } from "@/components/ui/label";
+import { Pencil } from "lucide-react";
+import { PencilEdit, ReadField } from "@/components/pencil-edit";
 
 export function RecordForm({ patientId, defaultKind = "NOTE" }: { patientId: string; defaultKind?: string }) {
   const router = useRouter();
@@ -106,7 +108,7 @@ export function ShareForm({
   sharePublicContact: boolean;
 }) {
   const router = useRouter();
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const response = await fetch(`/api/patients/${patientId}`, {
@@ -124,16 +126,35 @@ export function ShareForm({
       return;
     }
     toast.success("Profili publik u përditësua.");
+    close();
     router.refresh();
   }
   return (
-    <form onSubmit={onSubmit} className="space-y-2 text-sm">
-      <label className="flex gap-2"><input type="checkbox" name="sharePublicName" defaultChecked={sharePublicName} /> Emri</label>
-      <label className="flex gap-2"><input type="checkbox" name="sharePublicSpecies" defaultChecked={sharePublicSpecies} /> Lloji</label>
-      <label className="flex gap-2"><input type="checkbox" name="sharePublicVaccines" defaultChecked={sharePublicVaccines} /> Vaksinat</label>
-      <label className="flex gap-2"><input type="checkbox" name="sharePublicContact" defaultChecked={sharePublicContact} /> Telefoni i pronarit</label>
-      <Button type="submit" size="sm">Ruaj lejet e QR</Button>
-    </form>
+    <PencilEdit
+      canEdit
+      title="Lejet e profilit publik"
+      view={(
+        <div className="grid gap-2 sm:grid-cols-2">
+          <ReadField label="Emri" value={sharePublicName ? "I dukshëm" : "I fshehur"} />
+          <ReadField label="Lloji" value={sharePublicSpecies ? "I dukshëm" : "I fshehur"} />
+          <ReadField label="Vaksinat" value={sharePublicVaccines ? "Të dukshme" : "Të fshehura"} />
+          <ReadField label="Telefoni i pronarit" value={sharePublicContact ? "I dukshëm" : "I fshehur"} />
+        </div>
+      )}
+    >
+      {(close) => (
+        <form onSubmit={(event) => void onSubmit(event, close)} className="space-y-2 text-sm">
+          <label className="flex gap-2"><input type="checkbox" name="sharePublicName" defaultChecked={sharePublicName} /> Emri</label>
+          <label className="flex gap-2"><input type="checkbox" name="sharePublicSpecies" defaultChecked={sharePublicSpecies} /> Lloji</label>
+          <label className="flex gap-2"><input type="checkbox" name="sharePublicVaccines" defaultChecked={sharePublicVaccines} /> Vaksinat</label>
+          <label className="flex gap-2"><input type="checkbox" name="sharePublicContact" defaultChecked={sharePublicContact} /> Telefoni i pronarit</label>
+          <div className="flex gap-2">
+            <Button type="submit" size="sm">Ruaj lejet e QR</Button>
+            <Button type="button" size="sm" variant="outline" onClick={close}>Anulo</Button>
+          </div>
+        </form>
+      )}
+    </PencilEdit>
   );
 }
 
@@ -158,7 +179,11 @@ export function RecordEditForm({ recordId, title, body }: { recordId: string; ti
     router.refresh();
   }
   if (!open) {
-    return <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>Ndrysho</Button>;
+    return (
+      <button type="button" className="pencil-button" aria-label="Ndrysho shënimin" onClick={() => setOpen(true)}>
+        <Pencil className="size-4" />
+      </button>
+    );
   }
   return (
     <form onSubmit={onSubmit} className="mt-2 space-y-2">
@@ -326,7 +351,7 @@ export function AnimalEditForm({
   vets: AnimalOption[];
 }) {
   const router = useRouter();
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const response = await fetch(`/api/patients/${patient.id}`, {
@@ -352,34 +377,73 @@ export function AnimalEditForm({
       return;
     }
     toast.success("Të dhënat e kafshës u ruajtën.");
+    close();
     router.refresh();
   }
+  const sterilization = patient.sterilization === "STERILIZED" ? "I sterilizuar" : patient.sterilization === "INTACT" ? "I pasterilizuar" : "E panjohur";
+  const status = patient.status === "HOSPITALIZED" ? "I shtruar" : patient.status === "DECEASED" ? "I ndjerë" : "Aktiv";
+  const vetName = vets.find((vet) => vet.id === patient.primaryVetId)?.label ?? "Pa veteriner";
+
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 md:grid-cols-2">
-      <Input name="name" defaultValue={patient.name} required />
-      <Input name="breed" defaultValue={patient.breed} required />
-      <Input name="color" defaultValue={patient.color} placeholder="Ngjyra" />
-      <Input name="microchip" defaultValue={patient.microchip} placeholder="Mikroçipi" />
-      <Input name="passportNumber" defaultValue={patient.passportNumber} placeholder="Pasaporta" />
-      <Input name="approximateAge" defaultValue={patient.approximateAge} placeholder="Mosha e përafërt" />
-      <Input name="allergies" defaultValue={patient.allergies} placeholder="Alergjitë" />
-      <Input name="chronicConditions" defaultValue={patient.chronicConditions} placeholder="Sëmundjet kronike" />
-      <select name="sterilization" defaultValue={patient.sterilization} className="h-9 rounded-lg border bg-background px-3 text-sm">
-        <option value="INTACT">I pasterilizuar</option>
-        <option value="STERILIZED">I sterilizuar</option>
-        <option value="UNKNOWN">E panjohur</option>
-      </select>
-      <select name="status" defaultValue={patient.status} className="h-9 rounded-lg border bg-background px-3 text-sm">
-        <option value="ACTIVE">Aktiv</option>
-        <option value="HOSPITALIZED">I shtruar</option>
-        <option value="DECEASED">I ndjerë</option>
-      </select>
-      <select name="primaryVetId" defaultValue={patient.primaryVetId} className="h-9 rounded-lg border bg-background px-3 text-sm md:col-span-2">
-        <option value="">Pa veteriner</option>
-        {vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.label}</option>)}
-      </select>
-      <Button type="submit" className="md:col-span-2">Ruaj kartelën</Button>
-    </form>
+    <PencilEdit
+      canEdit
+      title="Të dhënat e kartelës"
+      view={(
+        <div className="grid gap-2 md:grid-cols-2">
+          <ReadField label="Emri" value={patient.name} />
+          <ReadField label="Raca" value={patient.breed} />
+          <ReadField label="Ngjyra" value={patient.color} />
+          <ReadField label="Mikroçipi" value={patient.microchip} />
+          <ReadField label="Pasaporta" value={patient.passportNumber} />
+          <ReadField label="Mosha e përafërt" value={patient.approximateAge} />
+          <ReadField label="Alergjitë" value={patient.allergies} />
+          <ReadField label="Sëmundjet kronike" value={patient.chronicConditions} />
+          <ReadField label="Sterilizimi" value={sterilization} />
+          <ReadField label="Statusi" value={status} />
+          <ReadField label="Veterineri" value={vetName} />
+        </div>
+      )}
+    >
+      {(close) => (
+        <form onSubmit={(event) => void onSubmit(event, close)} className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-1"><Label>Emri</Label><Input name="name" defaultValue={patient.name} required /></div>
+          <div className="space-y-1"><Label>Raca</Label><Input name="breed" defaultValue={patient.breed} required /></div>
+          <div className="space-y-1"><Label>Ngjyra</Label><Input name="color" defaultValue={patient.color} /></div>
+          <div className="space-y-1"><Label>Mikroçipi</Label><Input name="microchip" defaultValue={patient.microchip} /></div>
+          <div className="space-y-1"><Label>Pasaporta</Label><Input name="passportNumber" defaultValue={patient.passportNumber} /></div>
+          <div className="space-y-1"><Label>Mosha e përafërt</Label><Input name="approximateAge" defaultValue={patient.approximateAge} /></div>
+          <div className="space-y-1"><Label>Alergjitë</Label><Input name="allergies" defaultValue={patient.allergies} /></div>
+          <div className="space-y-1"><Label>Sëmundjet kronike</Label><Input name="chronicConditions" defaultValue={patient.chronicConditions} /></div>
+          <div className="space-y-1">
+            <Label>Sterilizimi</Label>
+            <select name="sterilization" defaultValue={patient.sterilization} className="h-9 w-full rounded-lg border bg-background px-3 text-sm">
+              <option value="INTACT">I pasterilizuar</option>
+              <option value="STERILIZED">I sterilizuar</option>
+              <option value="UNKNOWN">E panjohur</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label>Statusi</Label>
+            <select name="status" defaultValue={patient.status} className="h-9 w-full rounded-lg border bg-background px-3 text-sm">
+              <option value="ACTIVE">Aktiv</option>
+              <option value="HOSPITALIZED">I shtruar</option>
+              <option value="DECEASED">I ndjerë</option>
+            </select>
+          </div>
+          <div className="space-y-1 md:col-span-2">
+            <Label>Veterineri</Label>
+            <select name="primaryVetId" defaultValue={patient.primaryVetId} className="h-9 w-full rounded-lg border bg-background px-3 text-sm">
+              <option value="">Pa veteriner</option>
+              {vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.label}</option>)}
+            </select>
+          </div>
+          <div className="flex gap-2 md:col-span-2">
+            <Button type="submit">Ruaj kartelën</Button>
+            <Button type="button" variant="outline" onClick={close}>Anulo</Button>
+          </div>
+        </form>
+      )}
+    </PencilEdit>
   );
 }
 

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { requireClinicUser } from "@/lib/auth";
+import { requireClinicUser, userCan } from "@/lib/auth";
 import { roleLabel } from "@/lib/labels";
 import { getSmartDashboard } from "@/lib/smart-dashboard";
 import { SmartDashboard } from "@/components/smart-dashboard";
@@ -27,7 +27,7 @@ async function DashboardBody({ searchParams }: { searchParams: Promise<{ branchI
           <p className="rounded-full border border-white/10 bg-white/10 px-3 py-1 text-xs text-slate-200">{roleLabel[user.role]}</p>
         </div>
       </section>
-      <SmartDashboard initial={data} branchId={params.branchId} />
+      <SmartDashboard initial={{ ...data, auditHref: userCan(user, "audit", "VIEW") ? "/auditi" : undefined }} branchId={params.branchId} />
     </div>
   );
 }
