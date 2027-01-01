@@ -52,7 +52,7 @@ Restore i provës krijon databazën `vetluna_restore` dhe nuk prek `vetluna`.
 
 ## Monitorimi
 
-`GET /api/health` kthen `{ "ok": true }` kur databaza përgjigjet. `deploy/uptime-check.sh` e kontrollon këtë URL dhe shkruan rezultatin në log.
+`GET /api/health` kthen `{ "ok": true }` kur databaza përgjigjet. `deploy/uptime-check.sh` e kontrollon këtë URL çdo 5 minuta dhe shkruan rezultatin në log. Certifikata aktuale e IP-së është e vetëfirmosur, prandaj kontrolli përdor `curl -k`.
 
 ## Ndarja e ambientit
 
