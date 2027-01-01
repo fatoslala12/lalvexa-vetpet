@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateField } from "@/components/albanian-date-field";
 
 const categories = [
   ["MEDICINE", "Medikamente"],
@@ -110,7 +111,7 @@ export function ProductForm({ suppliers, branches }: { suppliers: Array<{ id: st
       <Input name="quantity" type="number" step="0.01" defaultValue={0} placeholder="Sasia" />
       <Input name="minStock" type="number" step="0.01" defaultValue={0} placeholder="Stoku minimal" />
       <Input name="lotNumber" placeholder="Numri i lotit" />
-      <Input name="expiresAt" type="date" />
+      <AlbanianDateField name="expiresAt" />
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="petShop" /> Shitet në Pet Shop</label>
       <Button type="submit" className="md:col-span-3">Regjistro produktin</Button>
     </form>
@@ -170,7 +171,7 @@ export function MovementForm({ items, branches }: { items: Array<{ id: string; n
       <select name="branchId" className="h-9 w-full min-w-0 rounded-lg border bg-background px-3 text-sm">{branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
       <Input name="quantity" type="number" step="0.01" required placeholder="Sasia" />
       <Input name="lotNumber" placeholder="Loti, për hyrje" />
-      <Input name="expiresAt" type="date" />
+      <AlbanianDateField name="expiresAt" />
       <Input name="reason" required placeholder="Arsyeja e dokumentuar" className="md:col-span-2" />
       <Button type="submit">Regjistro lëvizjen</Button>
     </form>
@@ -278,7 +279,7 @@ export function PurchaseForm({
       <Input name="quantity" type="number" step="0.01" required placeholder="Sasia" />
       <Input name="unitCost" type="number" step="0.01" required placeholder="Kosto" />
       <Input name="lotNumber" required placeholder="Loti" />
-      <Input name="expiresAt" type="date" />
+      <AlbanianDateField name="expiresAt" />
       <Button type="submit">Krijo porosinë</Button>
     </form>
   );

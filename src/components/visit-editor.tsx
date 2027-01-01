@@ -241,7 +241,7 @@ export function VisitEditor({
 
       <div className="sticky bottom-20 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-3 lg:bottom-4">
         <p className={`mr-auto text-sm ${saveState === "failed" ? "text-destructive" : "text-muted-foreground"}`}>{statusText}</p>
-        {visit.status === "DRAFT" && canEdit && <Button type="button" variant="outline" onClick={() => void save(draft)}>Ruaj draftin</Button>}
+        {visit.status === "DRAFT" && canEdit && <Button type="button" variant="outline" onClick={() => void save(draft)}>Ruaj skicën</Button>}
         {saveState === "failed" && <Button type="button" variant="outline" onClick={() => void save(draft)}>Provo përsëri</Button>}
         <a className="inline-flex h-8 items-center rounded-lg border px-3 text-sm" href={chartHref}>Hap kartelën</a>
         {reportHref && <a className="inline-flex h-8 items-center rounded-lg border px-3 text-sm" href={reportHref}>Printo ose shkarko</a>}

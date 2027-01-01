@@ -11,7 +11,7 @@ export function WorkspaceTabs({
   tabs: Array<{ id: string; label: string }>;
 }) {
   return (
-    <div className="flex gap-1 overflow-auto border-b pb-px">
+    <div className="flex flex-wrap gap-1 border-b pb-px">
       {tabs.map((tab) => {
         const active = current === tab.id;
         return (

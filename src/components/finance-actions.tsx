@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateField } from "@/components/albanian-date-field";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -125,7 +126,7 @@ export function EstimateForm({
         {services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
       </select>
       <Input name="quantity" type="number" defaultValue={1} />
-      <Input name="validUntil" type="date" required />
+      <AlbanianDateField name="validUntil" required />
       <Input name="notes" placeholder="Shënim për trajtimin ose ndërhyrjen" className="md:col-span-2" />
       <Button type="submit" className="md:col-span-2">Krijo preventivin</Button>
     </form>
@@ -140,7 +141,7 @@ export function EstimateActions({ id }: { id: string }) {
       <Button size="sm" variant="outline" onClick={async () => {
         const result = await send(`/api/estimates/${id}/convert`, {});
         if (!result.ok) return toast.error(result.data.error ?? "Preventivi nuk u kthye në faturë.");
-        toast.success(`Drafti ${result.data.invoice.number} u krijua.`);
+        toast.success(`Skica ${result.data.invoice.number} u krijua.`);
         router.refresh();
       }}>Kthe në draft fature</Button>
     </div>
@@ -244,7 +245,7 @@ export function InvoiceMoneyForms({ invoiceId, remaining, paid, canApprove, canI
       {draft && canIssue && (
         <Button onClick={async () => {
           const result = await send(`/api/invoices/${invoiceId}/issue`, {});
-          if (!result.ok) return toast.error(result.data.error ?? "Drafti nuk u lëshua.");
+          if (!result.ok) return toast.error(result.data.error ?? "Skica nuk u lëshua.");
           toast.success("Fatura e brendshme u lëshua.");
           router.refresh();
         }}>Lësho faturën e brendshme</Button>

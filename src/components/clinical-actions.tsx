@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateField } from "@/components/albanian-date-field";
 
 async function send(url: string, body: unknown, method = "POST") {
   const response = await fetch(url, {
@@ -99,7 +100,7 @@ export function InvoiceFromVisitButton({ visitId }: { visitId: string }) {
           toast.error(result.data.error ?? "Fatura nuk u krijua.");
           return;
         }
-        toast.success(`Drafti ${result.data.invoice.number} u krijua.`);
+        toast.success(`Skica ${result.data.invoice.number} u krijua.`);
         router.refresh();
       }}
     >
@@ -195,9 +196,9 @@ export function VaccinationForm({
       <Input name="vaccineType" required placeholder="Lloji i vaksinës" />
       <Input name="manufacturer" required placeholder="Prodhuesi" />
       <Input name="lotNumber" required placeholder="Numri i lotit" />
-      <Input name="administeredAt" type="date" required />
-      <Input name="nextDoseAt" type="date" />
-      <Input name="expiresAt" type="date" />
+      <AlbanianDateField name="administeredAt" required />
+      <AlbanianDateField name="nextDoseAt" />
+      <AlbanianDateField name="expiresAt" />
       <Input name="notes" placeholder="Dokumentacion / shënim" className="md:col-span-2" />
       <Button type="submit" className="md:col-span-2">Regjistro vaksinën</Button>
     </form>
@@ -238,8 +239,8 @@ export function PreventiveForm({ patientId, visitId }: { patientId: string; visi
       </select>
       <Input name="product" required placeholder="Produkti" />
       <Input name="dose" required placeholder="Doza e vendosur nga veterineri" />
-      <Input name="givenAt" type="date" required />
-      <Input name="nextDueAt" type="date" />
+      <AlbanianDateField name="givenAt" required />
+      <AlbanianDateField name="nextDueAt" />
       <Button type="submit">Ruaj</Button>
     </form>
   );

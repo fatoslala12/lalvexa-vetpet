@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FileField } from "@/components/file-field";
+import { AlbanianDateTimeField } from "@/components/albanian-date-field";
 
 export function BookingForm({
   patients,
@@ -55,7 +56,7 @@ export function BookingForm({
         <option value="">Shërbimi</option>
         {services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
       </select>
-      <input name="preferredAt" type="datetime-local" required className="h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3 text-sm" />
+      <AlbanianDateTimeField name="preferredAt" required />
       <input name="reason" required minLength={3} placeholder="Arsyeja e vizitës" className="h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3 text-sm" />
       <button disabled={busy} className="h-11 w-full rounded-2xl bg-[#1f6b5c] text-sm font-semibold text-white">Dërgo kërkesën</button>
     </form>
@@ -88,7 +89,7 @@ export function ChangeForm({ appointments }: { appointments: { id: string; label
       <select name="appointmentId" className="h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3 text-sm">
         {appointments.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
-      <input name="requestedAt" type="datetime-local" required className="h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3 text-sm" />
+      <AlbanianDateTimeField name="requestedAt" required />
       <input name="reason" required minLength={3} placeholder="Arsyeja" className="h-11 w-full rounded-2xl border border-[#eadfce] bg-[#fffaf4] px-3 text-sm" />
       <button className="h-11 w-full rounded-2xl border border-[#1f6b5c] text-sm font-semibold text-[#1f6b5c]">Dërgo ndryshimin</button>
     </form>

@@ -21,17 +21,23 @@ async function Body() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Hospitalization Board</h1>
+        <h1 className="page-title">Hospitalizimi</h1>
         <p className="text-sm text-muted-foreground">Pranimet, kafazet, kapaciteti dhe rrjedha deri në dalje.</p>
       </div>
-      <div className="grid gap-2 text-sm md:grid-cols-3">
-        {cages.map((cage) => (
-          <p key={cage.id} className="rounded-xl bg-muted/50 px-3 py-2">{cage.name} · {cage.room?.name ?? "Pa dhomë"} · {cage.stays.length}/{cage.capacity}</p>
-        ))}
-        {rooms.map((room) => {
-          const occupied = room.cages.reduce((sum, cage) => sum + cage.stays.length, 0);
-          return <p key={room.id} className="text-muted-foreground">{room.name} · {occupied}/{room.capacity}</p>;
-        })}
+      <div className="space-y-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Kafazet</p>
+        <div className="grid gap-2 text-sm md:grid-cols-3">
+          {cages.map((cage) => (
+            <p key={cage.id} className="rounded-xl bg-muted/50 px-3 py-2">{cage.name} · {cage.room?.name ?? "Pa dhomë"} · {cage.stays.length} nga {cage.capacity} vende</p>
+          ))}
+        </div>
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Dhomat</p>
+        <div className="grid gap-2 text-sm md:grid-cols-3">
+          {rooms.map((room) => {
+            const occupied = room.cages.reduce((sum, cage) => sum + cage.stays.length, 0);
+            return <p key={room.id} className="rounded-xl border px-3 py-2 text-muted-foreground">{room.name} · {occupied} nga {room.capacity} vende</p>;
+          })}
+        </div>
       </div>
       {canWriteClinical(user) && (
         <>

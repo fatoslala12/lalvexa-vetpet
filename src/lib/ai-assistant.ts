@@ -111,7 +111,7 @@ function localSuggestion(kind: string, context: string, text: string) {
     return `Transkript i autorizuar:\n${text.trim() || "Nuk u dha tekst diktimi."}`;
   }
   if (kind === "REPORT") {
-    return `Draft raporti:\n${context || text || "Nuk ka të dhëna të mjaftueshme."}\n\nKy draft nuk zëvendëson raportin e nënshkruar.`;
+    return `Skicë raporti:\n${context || text || "Nuk ka të dhëna të mjaftueshme."}\n\nKjo skicë nuk zëvendëson raportin e nënshkruar.`;
   }
   if (kind === "SEARCH") {
     return `Rezultate brenda aksesit:\n${context}`;

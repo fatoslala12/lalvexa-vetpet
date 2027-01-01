@@ -21,10 +21,12 @@ async function PlatformBody() {
         _count: { select: { branches: true, users: true } },
       },
     }),
-    prisma.planDefinition.findMany({ orderBy: { name: "asc" } }),
+    prisma.planDefinition.findMany(),
     prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
   ]);
 
+  const planOrder = ["basic", "professional", "enterprise"];
+  plans.sort((left, right) => planOrder.indexOf(left.code) - planOrder.indexOf(right.code));
   const storage = await Promise.all(clinics.map(async (clinic) => [clinic.id, await clinicStorageBytes(clinic.id)] as const));
   const storageByClinic = new Map(storage);
   const active = clinics.filter((clinic) => clinic.active && clinic.subscription?.status === "ACTIVE").length;
@@ -50,7 +52,7 @@ async function PlatformBody() {
             <p className="text-xs font-medium tracking-[0.18em] text-teal-200 uppercase">LalVexa VetPet</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Administrimi i platformës</h1>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              Klinikat, planet, modulet, afatet dhe storage. Kartelat klinike nuk hapen nga ky panel.
+              Klinikat, planet, modulet, afatet dhe hapësira e ruajtjes. Kartelat klinike nuk hapen nga ky panel.
             </p>
           </div>
           <div className="relative mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateTimeField } from "@/components/albanian-date-field";
 import { Textarea } from "@/components/ui/textarea";
 
 async function send(url: string, body: unknown, method = "POST") {
@@ -54,7 +55,7 @@ export function SurgeryForm({
         <option value="">Pa sallë</option>
         {rooms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
-      <Input name="plannedAt" type="datetime-local" required />
+      <AlbanianDateTimeField name="plannedAt" required />
       <Button type="submit" className="md:col-span-2">Planifiko ndërhyrjen</Button>
     </form>
   );
@@ -441,7 +442,7 @@ export function ImagingForm({ patients }: { patients: Array<{ id: string; name: 
         <option value="RADIOGRAPH">Radiografi</option>
         <option value="ULTRASOUND">Ekografi</option>
       </select>
-      <Input name="examinedAt" type="datetime-local" required />
+      <AlbanianDateTimeField name="examinedAt" required />
       <Input name="report" placeholder="Raporti i ekzaminimit" />
       <Button type="submit" className="md:col-span-2">Ruaj ekzaminimin</Button>
     </form>

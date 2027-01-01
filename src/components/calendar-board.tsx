@@ -11,6 +11,7 @@ import { AppointmentBadge } from "@/components/status-badge";
 import { PetPortrait } from "@/components/pet-portrait";
 import { formatDate, formatTime, shiftYmd } from "@/lib/format";
 import { appointmentStatusLabel } from "@/lib/labels";
+import { AlbanianDateField, AlbanianDateTimeField, AlbanianTimeField } from "@/components/albanian-date-field";
 import type { AppointmentStatus, Species } from "@/generated/prisma/client";
 
 export type CalendarView = "ditor" | "javor" | "mujor" | "liste" | "veteriner" | "kabinet" | "dege";
@@ -344,8 +345,8 @@ export function CalendarBoard({
           <div className="space-y-1"><Label>Veterineri</Label><select name="vetId" required className="h-9 w-full rounded-lg border bg-background px-3 text-sm">{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}</select></div>
           <div className="space-y-1"><Label>Shërbimi</Label><select name="serviceId" className="h-9 w-full rounded-lg border bg-background px-3 text-sm"><option value="">Kohëzgjatje standarde 30 min</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name} · {service.durationMin} min</option>)}</select></div>
           <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1"><Label>Data</Label><Input name="day" type="date" required defaultValue={date} /></div>
-            <div className="space-y-1"><Label>Ora</Label><Input name="time" type="time" required defaultValue="09:00" /></div>
+            <div className="space-y-1"><Label>Data</Label><AlbanianDateField name="day" required defaultValue={date} /></div>
+            <div className="space-y-1"><Label>Ora</Label><AlbanianTimeField name="time" required defaultValue="09:00" /></div>
           </div>
           <div className="space-y-1"><Label>Kabineti</Label><select name="roomId" className="h-9 w-full rounded-lg border bg-background px-3 text-sm"><option value="">Pa kabinet</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></div>
           <div className="space-y-1"><Label>Dega</Label><select name="branchId" className="h-9 w-full rounded-lg border bg-background px-3 text-sm"><option value="">Pa degë</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
@@ -375,6 +376,10 @@ export function CalendarBoard({
             </Link>
           ))}
         </div>
+      )}
+
+      {gridViews && appointments.length === 0 && (
+        <p className="rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground">Nuk ka takime në këtë pamje. Rezervoni një takim ose zgjidhni një ditë tjetër.</p>
       )}
 
       {gridViews && (
@@ -464,8 +469,8 @@ export function CalendarBoard({
                 patch(selected.id, { startsAt: tiraneIso(String(form.get("day")), hour * 60 + minute) });
               }}
             >
-              <div className="space-y-1"><Label>Data</Label><Input name="day" type="date" required defaultValue={ymdOf(selected.startsAt)} /></div>
-              <div className="space-y-1"><Label>Ora</Label><Input name="time" type="time" required defaultValue={formatTime(selected.startsAt)} /></div>
+              <div className="space-y-1"><Label>Data</Label><AlbanianDateField key={ymdOf(selected.startsAt)} name="day" required defaultValue={ymdOf(selected.startsAt)} /></div>
+              <div className="space-y-1"><Label>Ora</Label><AlbanianTimeField key={formatTime(selected.startsAt)} name="time" required defaultValue={formatTime(selected.startsAt)} /></div>
               <Button type="submit" size="sm" variant="outline">Riprogramo</Button>
             </form>
           )}
@@ -518,14 +523,18 @@ export function CalendarBoard({
           <p className="font-medium">Pushimet dhe mungesat</p>
           {absences.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka pushime ose mungesa të regjistruara.</p>}
           {absences.map((absence) => (
-            <p key={absence.id} className="text-sm">{absence.vetName} · {absence.kind} · {formatDate(absence.startsAt)}</p>
+            <p key={absence.id} className="text-sm">{absence.vetName} · {absence.kind === "PUSHIM" ? "Pushim" : absence.kind === "MUNGESË" ? "Mungesë" : absence.kind === "TRAJNIM" ? "Trajnim" : absence.kind} · {formatDate(absence.startsAt)}</p>
           ))}
           {canUpdate && (
             <form onSubmit={saveAbsence} className="grid gap-2">
               <select name="userId" className="h-9 rounded-lg border bg-background px-3 text-sm">{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}</select>
-              <Input name="startsAt" type="datetime-local" required />
-              <Input name="endsAt" type="datetime-local" required />
-              <select name="kind" className="h-9 rounded-lg border bg-background px-3 text-sm"><option>PUSHIM</option><option>MUNGESË</option><option>TRAJNIM</option></select>
+              <AlbanianDateTimeField name="startsAt" required />
+              <AlbanianDateTimeField name="endsAt" required />
+              <select name="kind" className="h-9 rounded-lg border bg-background px-3 text-sm">
+                <option value="PUSHIM">Pushim</option>
+                <option value="MUNGESË">Mungesë</option>
+                <option value="TRAJNIM">Trajnim</option>
+              </select>
               <Input name="reason" placeholder="Arsyeja" />
               <Button type="submit" size="sm">Ruaj mungesën</Button>
             </form>

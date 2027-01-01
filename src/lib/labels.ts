@@ -64,7 +64,7 @@ export const appointmentStatusLabel: Record<AppointmentStatus, string> = {
 };
 
 export const invoiceStatusLabel: Record<InvoiceStatus, string> = {
-  DRAFT: "Draft",
+  DRAFT: "Skicë",
   ISSUED: "E lëshuar",
   PAID: "E paguar",
   OVERDUE: "E vonuar",

@@ -11,9 +11,10 @@ import { invoiceStatusLabel } from "@/lib/labels";
 import { InvoiceMoneyForms } from "@/components/finance-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function InvoiceDetail({ id }: { id: string }) {
+async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireAccess("invoices", "VIEW");
   if (!user) return <Denied />;
+  const { id } = await params;
   const invoice = await prisma.invoice.findFirst({
     where: { id, clinicId: user.clinicId },
     include: { client: true, patient: true, items: true, payments: true, refunds: true, clinic: true },
@@ -100,7 +101,6 @@ async function InvoiceDetail({ id }: { id: string }) {
   );
 }
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <Suspense fallback={<Skeleton className="h-96 w-full" />}><InvoiceDetail id={id} /></Suspense>;
+export default function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  return <Suspense fallback={<Skeleton className="h-96 w-full" />}><InvoiceDetail params={params} /></Suspense>;
 }

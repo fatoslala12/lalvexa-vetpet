@@ -242,7 +242,7 @@ async function main() {
           lastName: fullName.split(" ").slice(1).join(" "),
           phone,
           city,
-          email: `${fullName.split(" ")[0].toLowerCase()}@email.example`,
+          email: `${fullName.toLowerCase().replaceAll(" ", ".")}@klientet.luna.vet`,
           address: `${city}, Shqipëri`,
         },
       }),

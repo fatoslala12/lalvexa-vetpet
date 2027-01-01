@@ -30,7 +30,7 @@ async function VisitsBody() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Vizitat mjekësore</h1>
-        <p className="text-sm text-muted-foreground">Draftet ruhen automatikisht. Vizitat e finalizuara korrigjohen me shtesa.</p>
+        <p className="text-sm text-muted-foreground">Skicat ruhen automatikisht. Vizitat e finalizuara korrigjohen me shtesa.</p>
       </div>
       {canWriteClinical(user) && patients.length > 0 && <NewVisitForm patients={patients} />}
       <Card className="border-0 shadow-sm">

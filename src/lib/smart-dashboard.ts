@@ -150,7 +150,11 @@ export async function getSmartDashboard(
     prisma.expense.findMany({ where: { clinicId, spentAt: { gte: periodStart, lt: tomorrow } } }),
     prisma.cashSession.findFirst({ where: { clinicId, status: "OPEN", ...branchFilter }, include: { branch: true } }),
     prisma.auditLog.findMany({
-      where: { clinicId, createdAt: { gte: periodStart, lt: tomorrow } },
+      where: {
+        clinicId,
+        createdAt: { gte: periodStart, lt: tomorrow },
+        action: { notIn: ["LOGIN", "LOGOUT", "LOGIN_FAILED", "LOGIN_2FA_FAILED", "DENY"] },
+      },
       orderBy: { createdAt: "desc" },
       take: 8,
       select: { id: true, action: true, resource: true, createdAt: true },
@@ -226,7 +230,7 @@ export async function getSmartDashboard(
     { key: "orders", label: "Porositë e furnizimit", value: openOrders, hint: "Porosi ende të pamarra", href: "/farmacia?tab=porosite" },
     { key: "upcoming", label: "Takimet e ardhshme", value: upcoming, hint: "Të planifikuara pas sot", href: "/takimet" },
     { key: "waiting", label: "Pacientët në pritje", value: waiting, hint: "Në sallën e pritjes sot", href: "/pritja" },
-    { key: "drafts", label: "Draftet", value: openVisits, hint: "Vizita të pafinalizuara", href: "/vizitat" },
+    { key: "drafts", label: "Skicat", value: openVisits, hint: "Vizita të pafinalizuara", href: "/vizitat" },
     { key: "labs", label: "Analizat e ardhura", value: labResults, hint: "Rezultate që presin shqyrtim", href: "/laboratori" },
     { key: "tasks", label: "Detyrat klinike", value: tasks, hint: "Detyra të hapura", href: "/detyrat" },
     { key: "capacity", label: "Kapaciteti i hospitalizimit", value: capacity, hint: `${stays} të shtruar, ${Math.max(0, capacity - stays)} vende të lira`, href: "/hospitalizimi" },

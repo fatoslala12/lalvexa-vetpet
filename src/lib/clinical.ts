@@ -14,7 +14,7 @@ export function isClinicalStaff(user: SessionUser) {
 }
 
 export const visitStatusLabel = {
-  DRAFT: "Draft",
+  DRAFT: "Skicë",
   FINALIZED: "Finalizuar",
 } as const;
 

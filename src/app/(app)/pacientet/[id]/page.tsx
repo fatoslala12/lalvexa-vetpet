@@ -299,7 +299,7 @@ async function PatientBody({
             <Card key={item.id} className="border-0 shadow-sm">
               <CardContent className="space-y-1 pt-4 text-sm">
                 <p className="font-medium">{item.items.map((entry) => entry.medication).join(", ")}</p>
-                <p>{item.vet.fullName} · {item.status === "ISSUED" ? "E lëshuar" : "Draft"}</p>
+                <p>{item.vet.fullName} · {item.status === "ISSUED" ? "E lëshuar" : "Skicë"}</p>
                 {item.status === "ISSUED" && <a className="text-primary" href={`/api/prescriptions/${item.id}/pdf`}>PDF e recetës</a>}
               </CardContent>
             </Card>

@@ -8,9 +8,10 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { categoryLabel, expiryBucket, moveLabel } from "@/lib/inventory";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function ProductBody({ id }: { id: string }) {
+async function ProductBody({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireAccess("pharmacy", "VIEW");
   if (!user) return <Denied />;
+  const { id } = await params;
   const item = await prisma.inventoryItem.findFirst({
     where: { id, clinicId: user.clinicId },
     include: {
@@ -65,7 +66,6 @@ async function ProductBody({ id }: { id: string }) {
   );
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <Suspense fallback={<Skeleton className="h-96 w-full" />}><ProductBody id={id} /></Suspense>;
+export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  return <Suspense fallback={<Skeleton className="h-96 w-full" />}><ProductBody params={params} /></Suspense>;
 }

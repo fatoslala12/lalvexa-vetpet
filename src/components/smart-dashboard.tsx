@@ -16,6 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatMoney } from "@/lib/format";
+import { auditActionText, auditResourceText } from "@/lib/audit-labels";
 import { AnimatedValue } from "@/components/animated-value";
 import { BarListChart, CompareChart } from "@/components/dashboard-charts";
 
@@ -44,37 +45,6 @@ const kpiIcon = {
   capacity: Activity,
   cancelled: CalendarDays,
 } as const;
-
-const actionLabel: Record<string, string> = {
-  LOGIN: "Hyrje në sistem",
-  LOGIN_FAILED: "Hyrje e dështuar",
-  LOGOUT: "Dalje nga sistemi",
-  UPDATE: "Përditësim",
-  CREATE: "Regjistrim",
-  DELETE: "Fshirje",
-  VIEW: "Shikim",
-  EXPORT: "Eksport",
-  MANAGE: "Administrim",
-};
-
-const resourceLabel: Record<string, string> = {
-  sessions: "Sesionet",
-  patients: "Kafshët",
-  clients: "Pronarët",
-  appointments: "Takimet",
-  clinical_records: "Kartelat",
-  invoices: "Faturat",
-  payments: "Pagesat",
-  pharmacy: "Farmacia",
-  inventory: "Magazina",
-  staff: "Stafi",
-  clinic_settings: "Konfigurimet",
-  tasks: "Detyrat",
-  notifications: "Njoftimet",
-  reports: "Raportet",
-  audit: "Auditimi",
-  lab: "Laboratori",
-};
 
 type DashboardPayload = {
   days: number;
@@ -174,8 +144,8 @@ export function SmartDashboard({ initial, branchId }: { initial: DashboardPayloa
               <div key={item.id} className="activity-row">
                 <span className="activity-dot" />
                 <span>
-                  <span className="block text-sm font-medium">{actionLabel[item.title] ?? item.title}</span>
-                  <span className="text-xs text-muted-foreground">{resourceLabel[item.detail] ?? item.detail}</span>
+                  <span className="block text-sm font-medium">{auditActionText(item.title)}</span>
+                  <span className="text-xs text-muted-foreground">{auditResourceText(item.detail)}</span>
                 </span>
                 <span className="text-[11px] text-muted-foreground">{item.at}</span>
               </div>

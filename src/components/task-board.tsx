@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateTimeField } from "@/components/albanian-date-field";
 
 type Task = {
   id: string;
@@ -17,6 +18,13 @@ type Task = {
   assigneeName: string | null;
   comments: { id: string; body: string; author: string }[];
   events: { id: string; detail: string; createdAt: string }[];
+};
+
+const priorityLabel: Record<string, string> = {
+  LOW: "E ulët",
+  NORMAL: "Normale",
+  HIGH: "E lartë",
+  URGENT: "Urgjente",
 };
 
 const columns = [
@@ -67,7 +75,7 @@ export function TaskBoard({ tasks, staff }: { tasks: Task[]; staff: { id: string
       <form onSubmit={create} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-3">
         <Input name="title" required placeholder="Titulli i detyrës" />
         <Input name="description" placeholder="Përshkrimi" />
-        <Input name="dueAt" type="datetime-local" />
+        <AlbanianDateTimeField name="dueAt" />
         <select name="priority" className="h-9 rounded-lg border bg-background px-3 text-sm" defaultValue="NORMAL">
           <option value="LOW">E ulët</option>
           <option value="NORMAL">Normale</option>
@@ -89,7 +97,7 @@ export function TaskBoard({ tasks, staff }: { tasks: Task[]; staff: { id: string
               {tasks.filter((task) => task.status === status).map((task) => (
                 <article key={task.id} className="rounded-2xl bg-card p-3 shadow-sm">
                   <button type="button" className="text-left text-sm font-medium" onClick={() => setOpen(open === task.id ? null : task.id)}>{task.title}</button>
-                  <p className="text-xs text-muted-foreground">{task.team ? "Ekipi" : task.assigneeName ?? "Pa caktim"} · {task.priority}</p>
+                  <p className="text-xs text-muted-foreground">{task.team ? "Ekipi" : task.assigneeName ?? "Pa caktim"} · {priorityLabel[task.priority] ?? task.priority}</p>
                   {task.dueAt && <p className="text-xs text-muted-foreground">Afati: {task.dueAt}</p>}
                   <div className="mt-2 flex flex-wrap gap-1">
                     {columns.filter(([next]) => next !== task.status).map(([next, nextLabel]) => (

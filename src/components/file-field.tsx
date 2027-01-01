@@ -13,9 +13,9 @@ export function FileField({
 }) {
   const [label, setLabel] = useState("Nuk është zgjedhur dokument");
   return (
-    <label className="flex h-10 cursor-pointer items-center justify-between gap-3 rounded-lg border bg-background px-3 text-sm">
+    <label className="flex min-h-10 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-sm">
       <span className="font-medium text-primary">Zgjidh dokumentin</span>
-      <span className="truncate text-muted-foreground">{label}</span>
+      <span className="min-w-0 break-all text-muted-foreground">{label}</span>
       <input
         name={name}
         type="file"

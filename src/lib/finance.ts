@@ -145,7 +145,7 @@ export async function recordPayment(
     include: { items: true },
   });
   if (!invoice) throw new FinanceError("Fatura nuk u gjet.", 404);
-  if (invoice.status === "DRAFT") throw new FinanceError("Drafti duhet lëshuar para pagesës.");
+  if (invoice.status === "DRAFT") throw new FinanceError("Skica duhet lëshuar para pagesës.");
   if (invoice.status === "PAID" || invoice.status === "VOID") throw new FinanceError("Kjo faturë nuk pranon pagesë.");
 
   const balance = invoiceBalance(invoice);

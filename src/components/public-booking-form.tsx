@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { AlbanianDateTimeField } from "@/components/albanian-date-field";
 
 export function PublicBookingForm({
   slug,
@@ -60,7 +61,7 @@ export function PublicBookingForm({
         <option value="">Shërbimi</option>
         {services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
       </select>
-      <input name="preferredAt" type="datetime-local" required className="h-11 w-full rounded-2xl border border-[#eadfce] px-3 text-sm" />
+      <AlbanianDateTimeField name="preferredAt" required />
       <input name="reason" required minLength={3} placeholder="Arsyeja" className="h-11 w-full rounded-2xl border border-[#eadfce] px-3 text-sm" />
       <button className="h-11 w-full rounded-2xl bg-[#1f6b5c] text-sm font-semibold text-white">Dërgo rezervimin</button>
       {message && <p className="text-sm text-[#1f6b5c]">{message}</p>}

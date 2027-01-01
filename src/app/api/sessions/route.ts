@@ -22,10 +22,12 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    sessions: sessions.map((session) => ({
-      ...session,
-      current: session.id === auth.user.sessionId,
-    })),
+    sessions: sessions
+      .map((session) => ({
+        ...session,
+        current: session.id === auth.user.sessionId,
+      }))
+      .sort((left, right) => Number(right.current) - Number(left.current)),
   });
 }
 

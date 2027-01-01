@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateField } from "@/components/albanian-date-field";
 import { Label } from "@/components/ui/label";
 import { MODULES, planLabel } from "@/lib/plans";
 
@@ -131,7 +132,7 @@ export function PlatformConsole({ clinics, plans }: { clinics: ClinicRow[]; plan
             <div className="grid grid-cols-3 gap-2">
               <label className="text-xs text-muted-foreground">Përdorues<Input name="maxUsers" type="number" defaultValue={plan.maxUsers} className="mt-1 h-9 bg-white" /></label>
               <label className="text-xs text-muted-foreground">Degë<Input name="maxBranches" type="number" defaultValue={plan.maxBranches} className="mt-1 h-9 bg-white" /></label>
-              <label className="text-xs text-muted-foreground">Storage MB<Input name="storageMb" type="number" defaultValue={plan.storageMb} className="mt-1 h-9 bg-white" /></label>
+              <label className="text-xs text-muted-foreground">Hapësira MB<Input name="storageMb" type="number" defaultValue={plan.storageMb} className="mt-1 h-9 bg-white" /></label>
             </div>
             <div className="grid grid-cols-2 gap-1 text-xs">
               {MODULES.map((item) => (
@@ -180,7 +181,7 @@ export function PlatformConsole({ clinics, plans }: { clinics: ClinicRow[]; plan
             >
               <label className="text-xs text-muted-foreground">
                 Afati i kontratës
-                <Input name="renewsAt" type="date" defaultValue={clinic.renewsAt?.slice(0, 10) ?? ""} className="mt-1 h-10 bg-white" />
+                <AlbanianDateField name="renewsAt" defaultValue={clinic.renewsAt?.slice(0, 10) ?? ""} className="mt-1" />
               </label>
               <Button type="submit" className="self-end">Ruaj afatin</Button>
             </form>

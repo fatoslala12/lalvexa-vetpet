@@ -6,6 +6,7 @@ import { buildClinicReport } from "@/lib/clinic-reports";
 import { addDays, formatDate, formatMoney, startOfTiraneDay, startOfTiraneYmd, tiraneYmd } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AlbanianDateField } from "@/components/albanian-date-field";
 
 async function ReportsBody({
   searchParams,
@@ -52,8 +53,8 @@ async function ReportsBody({
         <p className="text-sm text-muted-foreground">Raporte periodike javore, mujore dhe tremujore, me filtra dhe krahasim me periudhën e mëparshme. Shifrat vijnë nga databaza.</p>
       </div>
       <form className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-3">
-        <input type="date" name="from" defaultValue={fromYmd} className="h-9 rounded-lg border px-3 text-sm" />
-        <input type="date" name="to" defaultValue={toYmd} className="h-9 rounded-lg border px-3 text-sm" />
+        <AlbanianDateField name="from" defaultValue={fromYmd} />
+        <AlbanianDateField name="to" defaultValue={toYmd} />
         <select name="period" defaultValue={params.period ?? ""} className="h-9 rounded-lg border px-3 text-sm">
           <option value="">Interval i zgjedhur</option>
           <option value="javor">Javor</option>

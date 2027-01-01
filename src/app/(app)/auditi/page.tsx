@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requireAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatDateTime } from "@/lib/format";
+import { auditActionText, auditResourceText } from "@/lib/audit-labels";
 import { Denied } from "@/components/denied";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +28,7 @@ async function AuditBody() {
           {logs.length === 0 && <p className="py-8 text-center text-muted-foreground">Nuk ka hyrje auditimi ende.</p>}
           {logs.map((log) => (
             <p key={log.id}>
-              {formatDateTime(log.createdAt)} · {log.actor?.fullName ?? "Sistemi"} · {log.action} · {log.resource}
+              {formatDateTime(log.createdAt)} · {log.actor?.fullName ?? "Sistemi"} · {auditActionText(log.action)} · {auditResourceText(log.resource)}
             </p>
           ))}
         </CardContent>

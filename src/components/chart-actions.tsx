@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlbanianDateField } from "@/components/albanian-date-field";
 import { Label } from "@/components/ui/label";
 
 export function RecordForm({ patientId, defaultKind = "NOTE" }: { patientId: string; defaultKind?: string }) {
@@ -276,7 +277,7 @@ export function AnimalForm({
           <option value="UNKNOWN">E panjohur</option>
         </select>
       </div>
-      <div className="space-y-1"><Label htmlFor="birthDate">Data e lindjes</Label><Input id="birthDate" name="birthDate" type="date" /></div>
+      <div className="space-y-1"><Label htmlFor="birthDate">Data e lindjes</Label><AlbanianDateField id="birthDate" name="birthDate" /></div>
       <div className="space-y-1"><Label htmlFor="approximateAge">Mosha e përafërt</Label><Input id="approximateAge" name="approximateAge" placeholder="p.sh. 3 vjeç" /></div>
       <div className="space-y-1"><Label htmlFor="weightKg">Pesha kg</Label><Input id="weightKg" name="weightKg" type="number" step="0.1" min="0.1" /></div>
       <div className="space-y-1"><Label htmlFor="color">Ngjyra</Label><Input id="color" name="color" /></div>

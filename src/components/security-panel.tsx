@@ -21,6 +21,9 @@ type SessionRow = {
 export function SecurityPanel({ totpEnabled }: { totpEnabled: boolean }) {
   const router = useRouter();
   const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [sessionsReady, setSessionsReady] = useState(false);
+  const [sessionsError, setSessionsError] = useState(false);
+  const [showAllSessions, setShowAllSessions] = useState(false);
   const [secret, setSecret] = useState("");
   const [uri, setUri] = useState("");
   const [code, setCode] = useState("");
@@ -30,17 +33,34 @@ export function SecurityPanel({ totpEnabled }: { totpEnabled: boolean }) {
   async function loadSessions() {
     const response = await fetch("/api/sessions");
     const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setSessionsError(true);
+      setSessionsReady(true);
+      return;
+    }
+    setSessionsError(false);
     setSessions(data.sessions ?? []);
+    setSessionsReady(true);
   }
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/sessions")
-      .then((response) => response.json())
-      .then((data) => {
-        if (!cancelled) setSessions(data.sessions ?? []);
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!response.ok) {
+          setSessionsError(true);
+          return;
+        }
+        setSessions(data.sessions ?? []);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setSessionsError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setSessionsReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -118,19 +138,29 @@ export function SecurityPanel({ totpEnabled }: { totpEnabled: boolean }) {
       <Card className="border-0 shadow-sm">
         <CardHeader><CardTitle>Sesionet aktive</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {sessions.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka sesione aktive.</p>}
-          {sessions.map((session) => (
+          {!sessionsReady && <p className="text-sm text-muted-foreground">Duke ngarkuar sesionet…</p>}
+          {sessionsReady && sessionsError && <p className="text-sm text-muted-foreground">Sesionet nuk u ngarkuan. Provoni përsëri.</p>}
+          {sessionsReady && !sessionsError && sessions.length === 0 && <p className="text-sm text-muted-foreground">Nuk ka sesione aktive.</p>}
+          {(showAllSessions ? sessions : sessions.slice(0, 4)).map((session) => (
             <div key={session.id} className="rounded-2xl bg-muted/50 px-3 py-2 text-sm">
               <p className="font-medium">{session.current ? "Ky sesion" : session.ip ?? "Pa IP"}</p>
               <p className="text-xs text-muted-foreground">
-                Hapur {formatDateTime(session.createdAt)} · Parë {formatDateTime(session.lastSeenAt)}
+                Hapur {formatDateTime(session.createdAt)}
+                {session.lastSeenAt !== session.createdAt ? ` · Parë ${formatDateTime(session.lastSeenAt)}` : ""}
               </p>
               <Button className="mt-2" size="sm" variant="outline" onClick={() => revoke(session.id, session.current)}>
                 Mbyll sesionin
               </Button>
             </div>
           ))}
-          <Button variant="outline" onClick={revokeOthers}>Mbyll sesionet e tjera</Button>
+          {sessions.length > 4 && (
+            <Button variant="ghost" onClick={() => setShowAllSessions((value) => !value)}>
+              {showAllSessions ? "Shfaq më pak" : `Shfaq të gjitha sesionet (${sessions.length})`}
+            </Button>
+          )}
+          {sessionsReady && sessions.some((session) => !session.current) && (
+            <Button variant="outline" onClick={revokeOthers}>Mbyll sesionet e tjera</Button>
+          )}
         </CardContent>
       </Card>
       <Card className="border-0 shadow-sm">
